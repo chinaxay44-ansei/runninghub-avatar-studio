@@ -107,42 +107,44 @@ button.glass:active:not(:disabled),
   background-color: #bf8bff53;
 }
 
-/* The artwork is 2172 × 724 with its 2102 × 203 glass face centered.
-   Stretch just the middle. The 160px end caps keep their original proportions
-   and the transparent margins sit outside the 42px hit target. */
+/* The clear lens is 106px tall inside a 362px transparent canvas.
+   Keep both ends at the same scale as the height and stretch only the middle. */
 .primary.generate {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  border-radius: 16px;
-  background: #2b1d35;
-  text-shadow: 0 1px 3px #1a0c2a;
+  overflow: clip;
+  border-radius: 999px;
+  background: rgb(218 207 255 / 11%);
+  font-weight: 500;
+  color: #f8f7fc;
   transition:
-    scale 0.32s var(--spring),
+    background-color 0.2s,
+    scale 0.28s var(--spring),
     opacity 0.16s;
 }
 .primary.generate::before {
   content: "";
   position: absolute;
-  inset: -127.5% -7px -128%;
+  inset: -120.75% -8px;
   z-index: -1;
   pointer-events: none;
   border: solid transparent;
-  border-width: 0 33px;
-  border-image: url("/generate-glass.webp") 0 160 fill stretch;
-  transition: filter 0.2s;
+  border-width: 0 42px;
+  border-image: url("/generate-crystal.webp") 0 106 fill stretch;
+  opacity: 0.72;
+  transition: opacity 0.2s;
 }
 @media (hover: hover) {
+  .primary.generate:hover:not(:disabled) {
+    background-color: rgb(220 211 255 / 16%);
+  }
   .primary.generate:hover:not(:disabled)::before {
-    filter: brightness(1.18);
+    opacity: 0.93;
   }
 }
 .primary.generate:active:not(:disabled) {
-  scale: 0.98 0.94;
-  transition-duration: 0.09s;
-}
-.primary.generate:active:not(:disabled)::before {
-  filter: brightness(0.96);
+  scale: 0.987 0.965;
+  transition-duration: 0.08s;
 }
 .segmented {
   --inset: 3px;
