@@ -104,6 +104,96 @@ export async function localPoster(file: File) {
   }
 }
 
+export function MediaSkeleton() {
+  return <span className="skeleton mediaSkeleton" aria-hidden="true" />;
+}
+
+// Keep each placeholder tied to its source so a late result cannot cover
+// a different image after changing folders or replacing an upload.
+export function MediaImage({
+  src,
+  alt,
+  lazy,
+  onSize,
+  onMissing,
+}: {
+  src: string;
+  alt: string;
+  lazy?: boolean;
+  onSize?: (size: { width: number; height: number }) => void;
+  onMissing?: () => void;
+}) {
+  const [result, finish] = useState<{ src: string; failed: boolean }>();
+  const current = result?.src === src ? result : undefined;
+  if (current?.failed)
+    return <span className="mediaFallback">图片加载失败</span>;
+  return (
+    <>
+      {src && (
+        <img
+          key={src}
+          draggable={false}
+          loading={lazy ? "lazy" : "eager"}
+          decoding="async"
+          src={src}
+          alt={alt}
+          onLoad={({ currentTarget }) => {
+            finish({ src, failed: false });
+            onSize?.({
+              width: currentTarget.naturalWidth,
+              height: currentTarget.naturalHeight,
+            });
+          }}
+          onError={() => {
+            finish({ src, failed: true });
+            onMissing?.();
+          }}
+        />
+      )}
+      {!current && <MediaSkeleton />}
+    </>
+  );
+}
+
+export function PreviewVideo({
+  src,
+  title,
+  onSize,
+  onFailure,
+}: {
+  src: string;
+  title: string;
+  onSize: (size: { width: number; height: number; duration: number }) => void;
+  onFailure: () => void;
+}) {
+  const [pending, setPending] = useState(true);
+  return (
+    <>
+      <video
+        autoPlay
+        controls
+        playsInline
+        src={src}
+        aria-label={title}
+        onLoadedMetadata={({ currentTarget: video }) =>
+          onSize({
+            width: video.videoWidth,
+            height: video.videoHeight,
+            duration: video.duration,
+          })
+        }
+        onLoadedData={() => setPending(false)}
+        onPlaying={() => setPending(false)}
+        onError={() => {
+          setPending(false);
+          onFailure();
+        }}
+      />
+      {pending && <MediaSkeleton />}
+    </>
+  );
+}
+
 export function VideoCover({
   src,
   poster,
@@ -141,21 +231,10 @@ export function VideoCover({
   }, [playing, src, stop]);
   return (
     <>
-      {cover ? (
-        <img
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          alt=""
-          src={cover}
-          onError={() => fail(cover)}
-        />
-      ) : (
-        <span className="noPoster" aria-hidden="true">
-          <span>悬停预览</span>
-          <span>点按播放</span>
-        </span>
+      {cover && (
+        <MediaImage lazy alt="" src={cover} onMissing={() => fail(cover)} />
       )}
+      {playing && !cover && <MediaSkeleton />}
       {playing && (
         <video
           ref={ref}

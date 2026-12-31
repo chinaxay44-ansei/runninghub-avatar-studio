@@ -15,6 +15,8 @@ import {
   LockKeyhole,
   ChevronRight,
   ChevronDown,
+  UserRound,
+  LogOut,
   X,
   LoaderCircle,
   RefreshCw,
@@ -51,7 +53,14 @@ import {
 import { useTempo } from "./use-tempo";
 import { FileRename } from "./file-rename";
 import { useStudioSurface } from "./glass";
-import { localPoster, useVideoHover, VideoCover } from "./video-preview";
+import {
+  localPoster,
+  MediaImage,
+  MediaSkeleton,
+  PreviewVideo,
+  useVideoHover,
+  VideoCover,
+} from "./video-preview";
 import {
   generationLabel,
   canCancel,
@@ -331,15 +340,27 @@ function Runtime({
   );
 }
 function Presenter({ n }: { n: number }) {
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  if (state === "failed")
+    return <span className="mediaFallback">示例图片加载失败</span>;
   return (
-    <svg
-      viewBox={n * 512 + 1 + " 0 510 1024"}
-      role="img"
-      aria-label={samples[n]}
-      className="person"
-    >
-      <image href="/presenters.png" width="1536" height="1024" />
-    </svg>
+    <>
+      <svg
+        viewBox={n * 512 + 1 + " 0 510 1024"}
+        role="img"
+        aria-label={samples[n]}
+        className="person"
+      >
+        <image
+          href="/presenters.png"
+          width="1536"
+          height="1024"
+          onLoad={() => setState("ready")}
+          onError={() => setState("failed")}
+        />
+      </svg>
+      {state === "loading" && <MediaSkeleton />}
+    </>
   );
 }
 async function examplePhoto(n: number) {
@@ -368,7 +389,7 @@ async function examplePhoto(n: number) {
 }
 function Wave({ src, position = 0 }: { src?: string; position?: number }) {
   const ink = useId();
-  const [peaks, set] = useState<number[]>([]);
+  const [peaks, set] = useState<number[]>();
   useEffect(() => {
     if (!src) return;
     let alive = true;
@@ -390,11 +411,15 @@ function Wave({ src, position = 0 }: { src?: string; position?: number }) {
       });
       if (alive) set(arr.map((x) => x / Math.max(...arr, 0.01)));
     }
-    draw().catch(() => {});
+    draw().catch(() => {
+      if (alive) set([]);
+    });
     return () => {
       alive = false;
     };
   }, [src]);
+  if (src && !peaks)
+    return <span className="skeleton waveSkeleton" aria-hidden="true" />;
   return (
     <svg
       className="wave"
@@ -414,7 +439,7 @@ function Wave({ src, position = 0 }: { src?: string; position?: number }) {
         const h =
           3 +
           52 *
-            (peaks[i] ??
+            (peaks?.[i] ??
               Math.abs(Math.sin(i * 52.8) * Math.cos(i * 0.18)) * 0.86);
         return (
           <rect
@@ -630,7 +655,7 @@ type TileProps = {
   a: Asset;
   hover: ReturnType<typeof useVideoHover>;
   offset: number;
-  open: () => void;
+  open: (size?: MediaInfo) => void;
   reedit: () => void;
   rename: () => void;
   locked: boolean;
@@ -645,6 +670,35 @@ type TileProps = {
   move: (id: string, target: string) => void;
   step: (delta: number) => void;
 };
+function BoardSkeleton({
+  compact,
+  single,
+}: {
+  compact: boolean;
+  single: boolean;
+}) {
+  return (
+    <div
+      className={
+        "tiles personal" +
+        (compact ? " compact" : "") +
+        (single ? " single" : "")
+      }
+      role="status"
+      aria-label="正在加载任务和素材"
+    >
+      {Array.from({ length: 9 }, (_, i) => (
+        <div className="tile" key={i} aria-hidden="true">
+          <div className="cover skeleton" />
+          <div className="caption">
+            <span className="skeleton" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Tile({
   a,
   hover,
@@ -664,6 +718,7 @@ function Tile({
   move,
   step,
 }: TileProps) {
+  const thumbnailSize = useRef<MediaInfo | undefined>(undefined);
   const j = a.job,
     video = a.kind === "video",
     waiting = j && video && j.status !== "SUCCESS";
@@ -697,7 +752,7 @@ function Tile({
         }
         onPointerLeave={hover.stop}
         onPointerCancel={hover.stop}
-        onClick={open}
+        onClick={() => open(thumbnailSize.current)}
         aria-label={a.title + (j && waiting ? " " + statusLabel(j) : "")}
         draggable
         onDragStart={(e) => {
@@ -727,7 +782,9 @@ function Tile({
                   <Play fill="currentColor" />
                 </i>
               </span>
-              <b dir="auto">{a.title}</b>
+              <span className="audioTitle" dir="auto">
+                {a.title}
+              </span>
               <small>音频</small>
             </div>
           ) : a.photo !== undefined ? (
@@ -772,7 +829,14 @@ function Tile({
               />
             )
           ) : (
-            <img draggable={false} loading="lazy" src={a.src} alt={a.title} />
+            <MediaImage
+              lazy
+              src={a.src}
+              alt={a.title}
+              onSize={(size) => {
+                thumbnailSize.current = size;
+              }}
+            />
           )}
           {video && !waiting && (
             <>
@@ -869,6 +933,11 @@ type Mode =
 export default function Studio() {
   const surface = useStudioSurface();
   const hover = useVideoHover();
+  // Only mask the board until its first snapshot. Polls and manual refreshes
+  // keep existing cards, scroll position and real empty folders intact.
+  const [boardState, setBoardState] = useState<
+    "session" | "loading" | "ready" | "failed"
+  >("session");
   const [name, user] = useState(""),
     [folders, setFolders] = useState<Folder[]>([]),
     [jobs, setJobs] = useState<Job[]>([]),
@@ -918,6 +987,12 @@ export default function Studio() {
     [asset, view] = useState<Asset>(),
     [renaming, setRenaming] = useState<Asset>(),
     [mediaInfo, setMediaInfo] = useState<MediaInfo>();
+  const previewPress = useRef<{
+    target: EventTarget;
+    x: number;
+    y: number;
+  } | null>(null);
+  const inputPhoto = useRef<{ src: string; size: MediaInfo } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     text = useRef<HTMLInputElement>(null),
     more = useRef<HTMLDetailsElement>(null),
@@ -934,6 +1009,10 @@ export default function Studio() {
   const imageURL = useURL(img),
     audioURL = useURL(tempo.file);
   const demoMode = !name || selected === "example";
+  const checkingSession = boardState === "session";
+  const loadingFolders = checkingSession || boardState === "loading";
+  const loadingBoard =
+    checkingSession || (boardState === "loading" && !demoMode);
   const rows = useMemo(() => folderRows(folders), [folders]);
   const byId = useMemo(() => new Map(rows.map((f) => [f.id, f])), [rows]);
   const destination = byId.get(selected);
@@ -1014,7 +1093,7 @@ export default function Studio() {
     tell("");
     if (name) sessionStorage.setItem("folder", id);
   }
-  function open(m: Mode, f?: FolderRow, a?: Asset) {
+  function open(m: Mode, f?: FolderRow, a?: Asset, size?: MediaInfo) {
     hover.stop();
     setParentId(m === "create" ? f?.id || "" : m === "rename" ? f!.parent : "");
     options("");
@@ -1023,7 +1102,11 @@ export default function Studio() {
     share(m === "rename" && !!f?.shared);
     focus(f);
     view(a);
-    setMediaInfo(undefined);
+    // A cached image in a closed dialog may not fire a second load event.
+    const photo = inputPhoto.current;
+    setMediaInfo(
+      m === "photo" && img && photo?.src === imageURL ? photo.size : size,
+    );
     modal(m);
     dialog.current?.scrollTo(0, 0);
     dialog.current?.showModal();
@@ -1036,6 +1119,7 @@ export default function Studio() {
     if (!n) sessionStorage.removeItem("folder");
     epoch.current++;
     user(n);
+    setBoardState(n ? "loading" : "ready");
     member.current = n;
     progress("");
     report("");
@@ -1072,9 +1156,15 @@ export default function Studio() {
     const v = epoch.current;
     api("session")
       .then((r) => {
-        if (v === epoch.current && r.name) login(r.name);
+        if (v !== epoch.current) return;
+        if (r.name) login(r.name);
+        else setBoardState("ready");
       })
-      .catch(() => tell("连接失败，请刷新页面"));
+      .catch(() => {
+        if (v !== epoch.current) return;
+        setBoardState("ready");
+        tell("连接失败，请刷新页面");
+      });
     return () => window.removeEventListener("expired", expired);
   }, []);
   const refresh = useCallback(async () => {
@@ -1091,6 +1181,7 @@ export default function Studio() {
         return api("list");
       });
       if (v === epoch.current) {
+        setBoardState("ready");
         setJobs(r.jobs);
         setClockOffset((r.serverNow || Date.now()) - Date.now());
         if (!wasSaving && revision === layoutRev.current && !saving.current)
@@ -1108,6 +1199,7 @@ export default function Studio() {
       }
     } catch (e) {
       if (v === epoch.current) {
+        setBoardState((state) => (state === "ready" ? state : "failed"));
         delay(true);
       }
     } finally {
@@ -1857,7 +1949,7 @@ export default function Studio() {
         <div className="controls">
           <div className="model">
             <img src="/favicon.svg" alt="" />
-            <strong>{senseNova ? "商汤数字人" : "长时间数字人"}</strong>
+            <strong>数字人</strong>
             <span>{generationLabel}</span>
           </div>
           <div
@@ -1920,7 +2012,15 @@ export default function Studio() {
               onClick={() => imageInput.current?.click()}
             >
               {img ? (
-                <img src={imageURL} alt="口播照片" />
+                <MediaImage
+                  src={imageURL}
+                  alt="口播照片"
+                  onSize={(size) => {
+                    inputPhoto.current = { src: imageURL, size };
+                  }}
+                />
+              ) : checkingSession ? (
+                <MediaSkeleton />
               ) : !name ? (
                 <>
                   <Presenter n={0} />
@@ -1932,11 +2032,11 @@ export default function Studio() {
                   <span>上传照片</span>
                 </span>
               )}
-              {(img || !name) && (
+              {(img || (!name && !checkingSession)) && (
                 <span className="replace">{img ? "更换照片" : "上传照片"}</span>
               )}
             </button>
-            {(img || !name) && (
+            {(img || (!name && !checkingSession)) && (
               <button
                 className="enlarge"
                 aria-label="放大照片"
@@ -2084,7 +2184,7 @@ export default function Studio() {
             使用{workflowNames[workflow]} · {generationLabel} 生成
           </span>
           <button
-            className="glass primary generate"
+            className="primary generate"
             aria-describedby="generate-hint"
             disabled={!!busy || tempo.processing || !!tempo.error}
             onClick={run}
@@ -2122,7 +2222,11 @@ export default function Studio() {
               name ? libraryInput.current?.click() : open("login")
             }
           >
-            {uploading && <LoaderCircle className="spin" />}
+            {uploading ? (
+              <LoaderCircle className="spin" aria-hidden="true" />
+            ) : (
+              <Upload aria-hidden="true" />
+            )}
             {uploading || "上传素材"}
           </button>
           <span
@@ -2136,6 +2240,11 @@ export default function Studio() {
             disabled={!!busy || !!uploading}
             onClick={() => open(name ? "logout" : "login")}
           >
+            {name ? (
+              <LogOut aria-hidden="true" />
+            ) : (
+              <UserRound aria-hidden="true" />
+            )}
             {name ? "退出登录" : "姓名登录"}
           </button>
         </header>
@@ -2242,14 +2351,31 @@ export default function Studio() {
                   onChange={(e) => query(e.target.value)}
                 />
               )}
-              <div className="dirs" ref={directoryRef}>
-                {name && dirRow("*", "全部")}
-                {name && dirRow("", "未分类")}
-                {visibleFolders(rows, collapsed, search).map((f) =>
-                  dirRow(f.id, f.name, f),
+              <div
+                className="dirs"
+                ref={directoryRef}
+                aria-busy={loadingFolders}
+              >
+                {loadingFolders ? (
+                  [68, 93, 76, 114].map((width) => (
+                    <span
+                      className="folderSkeleton skeleton"
+                      style={{ width }}
+                      key={width}
+                      aria-hidden="true"
+                    />
+                  ))
+                ) : (
+                  <>
+                    {name && dirRow("*", "全部")}
+                    {name && dirRow("", "未分类")}
+                    {visibleFolders(rows, collapsed, search).map((f) =>
+                      dirRow(f.id, f.name, f),
+                    )}
+                    {"示例文件夹".includes(search.trim()) &&
+                      dirRow("example", "示例文件夹")}
+                  </>
                 )}
-                {"示例文件夹".includes(search.trim()) &&
-                  dirRow("example", "示例文件夹")}
               </div>
             </nav>
           )}
@@ -2299,7 +2425,7 @@ export default function Studio() {
                 </button>
               </div>
             )}
-            {demoMode && demoBoard.hidden.length > 0 && (
+            {!loadingBoard && demoMode && demoBoard.hidden.length > 0 && (
               <button
                 className="restoreDemo"
                 onClick={() => saveDemo({ ...demoBoard, hidden: [] })}
@@ -2313,8 +2439,19 @@ export default function Studio() {
             <span hidden id="edit-asset-hint">
               将素材载入左侧
             </span>
-            {offline && <p role="alert">同步延迟，正在重试</p>}
-            {visible.length ? (
+            {offline && boardState === "ready" && (
+              <p role="alert">同步延迟，正在重试</p>
+            )}
+            {loadingBoard ? (
+              <BoardSkeleton compact={compact} single={filter !== "all"} />
+            ) : boardState === "failed" && !demoMode ? (
+              <div className="empty">
+                <h2 role="alert">任务和素材加载失败</h2>
+                <button disabled={loading} onClick={() => void refresh()}>
+                  {loading ? "正在重试…" : "重新加载"}
+                </button>
+              </div>
+            ) : visible.length ? (
               <div
                 className={
                   "tiles " +
@@ -2335,7 +2472,7 @@ export default function Studio() {
                     hover={hover}
                     offset={clockOffset}
                     key={a.id}
-                    open={() => open("asset", undefined, a)}
+                    open={(size) => open("asset", undefined, a, size)}
                     reedit={() => void reedit(a)}
                     rename={() => startRename(a)}
                     locked={!!busy}
@@ -2366,11 +2503,9 @@ export default function Studio() {
                 <h2>
                   {demoMode && !availableExamples.length
                     ? "示例已清空"
-                    : loading && jobs.length === 0
-                      ? "正在加载…"
-                      : filter !== "all"
-                        ? "暂无此类文件"
-                        : "这里还没有作品"}
+                    : filter !== "all"
+                      ? "暂无此类文件"
+                      : "这里还没有作品"}
                 </h2>
                 {!(demoMode && !availableExamples.length) && (
                   <>
@@ -2408,7 +2543,40 @@ export default function Studio() {
                 : ""
         }
         style={{ "--ratio": mediaRatio } as CSSProperties}
+        onPointerDown={(event) => {
+          previewPress.current = null;
+          if (
+            (!visual && mode !== "photo") ||
+            !event.isPrimary ||
+            event.button !== 0
+          )
+            return;
+          const { target, currentTarget, clientX, clientY } = event;
+          if (
+            target === currentTarget ||
+            (target instanceof HTMLElement &&
+              target.hasAttribute("data-preview-space"))
+          ) {
+            previewPress.current = { target, x: clientX, y: clientY };
+          }
+        }}
+        onPointerCancel={() => {
+          previewPress.current = null;
+        }}
+        onClick={(event) => {
+          // Wait for a click on the same empty surface. A drag or swipe must not dismiss the preview.
+          const start = previewPress.current;
+          previewPress.current = null;
+          if (
+            start &&
+            start.target === event.target &&
+            Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8
+          ) {
+            event.currentTarget.close();
+          }
+        }}
         onClose={() => {
+          previewPress.current = null;
           view(undefined);
           warn("");
         }}
@@ -2416,17 +2584,12 @@ export default function Studio() {
         {mode === "photo" ? (
           <>
             {dialogHead}
-            <div className="big">
+            <div className="big" data-preview-space>
               {img ? (
-                <img
+                <MediaImage
                   src={imageURL}
                   alt="数字人照片"
-                  onLoad={({ currentTarget: image }) =>
-                    setMediaInfo({
-                      width: image.naturalWidth,
-                      height: image.naturalHeight,
-                    })
-                  }
+                  onSize={setMediaInfo}
                 />
               ) : (
                 <Presenter n={0} />
@@ -2436,36 +2599,27 @@ export default function Studio() {
         ) : preview ? (
           <>
             {visual && (
-              <div className="big">
+              <div className="big" data-preview-space>
                 {asset.photo !== undefined ? (
                   <Presenter n={asset.photo} />
                 ) : asset.kind === "video" ? (
-                  <video
-                    autoPlay
-                    controls
-                    playsInline
+                  <PreviewVideo
+                    key={asset.src}
                     src={asset.src}
-                    aria-label={asset.title}
-                    onLoadedMetadata={({ currentTarget: video }) =>
-                      setMediaInfo({
-                        width: video.videoWidth,
-                        height: video.videoHeight,
-                        duration: video.duration,
-                      })
+                    title={asset.title}
+                    onSize={setMediaInfo}
+                    onFailure={() =>
+                      warn("视频暂时无法预览，请尝试下载后播放。")
                     }
-                    onError={() => warn("视频暂时无法预览，请尝试下载后播放。")}
                   />
                 ) : (
-                  <img
+                  <MediaImage
                     src={asset.src}
                     alt={asset.title}
-                    onLoad={({ currentTarget: image }) =>
-                      setMediaInfo({
-                        width: image.naturalWidth,
-                        height: image.naturalHeight,
-                      })
+                    onSize={setMediaInfo}
+                    onMissing={() =>
+                      warn("图片暂时无法预览，请尝试下载后查看。")
                     }
-                    onError={() => warn("图片暂时无法预览，请尝试下载后查看。")}
                   />
                 )}
               </div>

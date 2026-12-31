@@ -107,36 +107,42 @@ button.glass:active:not(:disabled),
   background-color: #bf8bff53;
 }
 
+/* The artwork is 2172 × 724 with its 2102 × 203 glass face centered.
+   Stretch just the middle. The 160px end caps keep their original proportions
+   and the transparent margins sit outside the 42px hit target. */
 .primary.generate {
-  --glass-edge: linear-gradient(
-    114deg,
-    #fff2e8,
-    #efbbff95 13%,
-    #d5adff45 38%,
-    #e6c7ffe6 59%,
-    #e1c2ff52 78%,
-    #dafff6f0
-  );
-  --glass-fill:
-    radial-gradient(ellipse 56% 61% at 49% 125%, #dfb3ff8f, transparent),
-    radial-gradient(ellipse 34% 57% at 13% -24%, #ffe0ea60, transparent),
-    radial-gradient(ellipse 14% 78% at 106% 84%, #b2f1e83d, transparent),
-    linear-gradient(177deg, #ffefff1e, #d3b0ff06 54%, #efdeff13);
-  --glass-shadow:
-    inset 0 1px 3px #fff0ff47, inset 2px 0 5px #efcaff29,
-    inset -2px 0 4px #e2dcff24, inset 0 -2px 6px #d195ff3a,
-    0 3px 19px -4px #bb75ff42;
-  background-color: #b580f842;
-  text-shadow: 0 1px 5px #251233bd;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #2b1d35;
+  text-shadow: 0 1px 3px #1a0c2a;
+  transition:
+    scale 0.32s var(--spring),
+    opacity 0.16s;
 }
-.primary.generate:hover:not(:disabled) {
-  background-color: #c08bff60;
-  box-shadow:
-    var(--glass-shadow),
-    0 0 25px -7px #cf92ff52;
+.primary.generate::before {
+  content: "";
+  position: absolute;
+  inset: -127.5% -7px -128%;
+  z-index: -1;
+  pointer-events: none;
+  border: solid transparent;
+  border-width: 0 33px;
+  border-image: url("/generate-glass.webp") 0 160 fill stretch;
+  transition: filter 0.2s;
+}
+@media (hover: hover) {
+  .primary.generate:hover:not(:disabled)::before {
+    filter: brightness(1.18);
+  }
 }
 .primary.generate:active:not(:disabled) {
-  scale: 0.976 0.92;
+  scale: 0.98 0.94;
+  transition-duration: 0.09s;
+}
+.primary.generate:active:not(:disabled)::before {
+  filter: brightness(0.96);
 }
 .segmented {
   --inset: 3px;
