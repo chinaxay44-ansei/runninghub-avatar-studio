@@ -4,17 +4,24 @@
   scrollbar-color: #ffffff38 transparent;
 }
 :root {
-  font:
-    16px/1.5 "Inter",
-    "PingFang SC",
-    "Microsoft YaHei",
-    sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Source Han Sans SC", system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
   color-scheme: dark;
-  background: #000;
-  color: #f5f5f5;
+  --canvas: #000;
+  --text: #f5f5f7;
+  --secondary: #e0e0e4;
+  --dim: #c4c4cb;
+  --ui-size: 0.9375rem;
+  --small-size: 0.875rem;
+  --meta-size: 0.8125rem;
+  background: var(--canvas);
+  color: var(--text);
   --line: #252525;
   --edge: #373737;
-  --dim: #a6a6a6;
   --accent: #c9acff;
   --iris: #e1cdff;
   --mint: #a3e4cd;
@@ -32,7 +39,7 @@
   background: #675183;
 }
 body {
-  background: #000;
+  background: var(--canvas);
 }
 body,
 h1,
@@ -56,10 +63,10 @@ h2 {
   font-weight: 600;
 }
 h1 {
-  font-size: 0.96rem;
+  font-size: 1rem;
 }
 h2 {
-  font-size: 1.08rem;
+  font-size: 1.125rem;
 }
 button,
 select,
@@ -105,7 +112,7 @@ summary,
 button,
 a {
   justify-content: center;
-  color: #c0c0c0;
+  color: var(--secondary);
   transition:
     color 0.15s,
     background-color 0.15s,
@@ -134,16 +141,20 @@ main {
   display: flex;
   height: 100dvh;
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: 1rem;
+}
+.left,
+.space,
+.space nav,
+.board {
+  background: var(--canvas);
 }
 .left,
 .space {
-  background: #080808;
   overflow: hidden;
 }
 .left {
   width: clamp(325px, 28.1%, 472px);
-  background: #131313;
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--line);
@@ -180,7 +191,7 @@ textarea {
   height: 48px;
   gap: 9px;
   padding: 7px 11px 7px 7px;
-  font-size: 0.875rem;
+  font-size: 1rem;
   border-radius: 12px;
   background: linear-gradient(115deg, #222, #191919);
   border: 1px solid #383838;
@@ -196,8 +207,8 @@ textarea {
 }
 .model span {
   margin-left: auto;
-  font-size: 0.8125rem;
-  color: #c9c9c9;
+  font-size: var(--small-size);
+  color: var(--secondary);
 }
 .ratioSetting select {
   position: absolute;
@@ -219,9 +230,9 @@ option {
   margin-top: 10px;
 }
 .workflowSwitch button {
-  font-size: 0.84rem;
+  font-size: var(--ui-size);
   font-weight: 500;
-  height: 29px;
+  height: 31px;
 }
 .ratioSetting {
   position: relative;
@@ -229,7 +240,7 @@ option {
   justify-content: space-between;
   align-items: center;
   margin-top: 12px;
-  color: #d0d0d0;
+  color: var(--secondary);
 }
 .ratioSetting span {
   display: flex;
@@ -239,7 +250,7 @@ option {
   padding: 0 10px;
   min-width: 143px;
   height: 33px;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   font-variant-numeric: tabular-nums;
   color: #ececec;
   border: 1px solid var(--edge);
@@ -258,11 +269,11 @@ option {
 .ratioSetting svg {
   width: 14px;
   height: 14px;
-  color: #b0b0b0;
+  color: var(--dim);
 }
 .quickHint {
-  font-size: 0.75rem;
-  color: #b0b0b0;
+  font-size: var(--meta-size);
+  color: var(--dim);
   font-weight: 400;
 }
 @media (max-height: 810px) and (min-width: 801px) {
@@ -272,17 +283,17 @@ option {
 }
 @media (max-width: 355px) {
   .quickHint {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 }
 h3 {
   margin: 16px 0 8px;
-  color: #bdbdbd;
-  font-weight: 500;
+  color: var(--text);
+  font-weight: 600;
 }
 h3 > button {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
 }
 .photo {
   height: clamp(194px, 32vh, 400px);
@@ -336,7 +347,7 @@ h3 > button {
   bottom: 10px;
   gap: 7px;
   padding: 6px 10px;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -350,7 +361,7 @@ h3 > button {
 .badge {
   top: 8px;
   right: 8px;
-  font-size: 0.75rem;
+  font-size: var(--meta-size);
   padding: 4px 7px;
 }
 .enlarge {
@@ -361,7 +372,7 @@ h3 > button {
 .sampleLabel {
   left: 9px;
   right: auto;
-  color: #bababa;
+  color: var(--secondary);
   background: #222;
 }
 .hint,
@@ -372,7 +383,7 @@ h3 > button {
   justify-content: center;
   gap: 9px;
   flex-direction: column;
-  color: #e0e0e0;
+  color: var(--text);
 }
 .hint svg,
 .empty svg,
@@ -389,8 +400,8 @@ h3 > button {
 }
 .photo .hint {
   gap: 6px;
-  color: #a9a9a9;
-  font-size: 0.75rem;
+  color: var(--secondary);
+  font-size: var(--small-size);
 }
 .photo .hint svg {
   width: 19px;
@@ -406,13 +417,13 @@ h3 > button {
 }
 
 small {
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   color: var(--dim);
 }
 
 .filters button,
 .collapse {
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   font-weight: 500;
 }
 
@@ -426,8 +437,8 @@ small {
 }
 .audioName,
 .times {
-  font-size: 0.78rem;
-  color: #c4c4c4;
+  font-size: var(--small-size);
+  color: var(--secondary);
 }
 .audioName span,
 .dest span,
@@ -475,7 +486,7 @@ summary {
   font-weight: 500;
   list-style: none;
   padding: 17px 0 8px;
-  color: #d8d8d8;
+  color: var(--text);
 }
 summary svg {
   color: var(--dim);
@@ -494,13 +505,13 @@ details h3 {
 }
 details h3 label {
   font-weight: 600;
-  color: #e8e8e8;
+  color: var(--text);
   line-height: 1.6;
   text-wrap: balance;
 }
 details h3 button {
   flex: none;
-  color: #b0b0b0;
+  color: var(--dim);
   line-height: 1.75;
 }
 textarea {
@@ -508,7 +519,7 @@ textarea {
   resize: vertical;
   min-height: 130px;
   padding: 10px;
-  color: #ddd;
+  color: var(--text);
   line-height: 1.65;
 }
 footer {
@@ -519,8 +530,8 @@ footer {
   padding: 8px 12px;
   min-height: 36px;
   margin-bottom: 10px;
-  font-size: 0.8125rem;
-  color: #c5c5c5;
+  font-size: var(--ui-size);
+  color: var(--secondary);
   background: #1c1c1c;
   border-radius: 10px;
 }
@@ -541,16 +552,16 @@ footer {
 }
 .destParent {
   display: block;
-  color: #a8a8a8;
-  font-size: 0.74rem;
+  color: var(--dim);
+  font-size: var(--meta-size);
   line-height: 1.35;
   margin-bottom: 3px;
 }
 .destPath strong {
   font-weight: 500;
-  color: #c0c0c0;
+  color: var(--secondary);
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--meta-size);
 }
 .primary {
   padding: 8px 16px;
@@ -560,7 +571,7 @@ footer {
 .generate {
   width: 100%;
   height: 42px;
-  font-size: 0.94rem;
+  font-size: 1.0625rem;
   letter-spacing: 0.035em;
 }
 .generate svg {
@@ -576,9 +587,9 @@ footer p {
   padding: 8px 10px;
   background: #bcbcbc10;
   border-radius: 10px;
-  color: #e0e0e0;
+  color: var(--secondary);
   overflow-wrap: anywhere;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   margin-bottom: 9px;
 }
 .space {
@@ -603,12 +614,12 @@ footer p {
 .expire {
   margin-left: auto;
   color: var(--dim);
-  font-size: 0.81rem;
+  font-size: var(--small-size);
   white-space: nowrap;
 }
 .identity {
   height: 34px;
-  font-size: 0.84rem;
+  font-size: var(--ui-size);
   flex: none;
   padding-inline: 3px 0;
   white-space: nowrap;
@@ -646,7 +657,7 @@ footer p {
   background: #393939;
 }
 .filters button {
-  height: 26px;
+  height: 27px;
 }
 .display input {
   appearance: none;
@@ -693,8 +704,8 @@ nav {
   flex: none;
 }
 .add button {
-  color: #b8b8b8;
-  font-size: 0.8125rem;
+  color: var(--secondary);
+  font-size: var(--ui-size);
   min-height: 30px;
 }
 nav input,
@@ -721,7 +732,7 @@ nav input {
   display: flex;
   align-items: center;
   border-radius: 10px;
-  height: 32px;
+  height: 34px;
   transition: background-color 0.16s;
   padding: 0 9px 0 12px;
 }
@@ -745,15 +756,17 @@ nav input {
   height: 100%;
   gap: 11px;
   justify-content: flex-start;
-  color: #e0e0e0;
+  color: var(--text);
 }
 .folderName b {
   font-weight: inherit;
+  font-size: var(--ui-size);
 }
 .folderName small {
   margin-left: auto;
-  font-size: 0.77rem;
-  font-weight: 400;
+  font-size: var(--meta-size);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .dir {
   --folder: #a88bec;
@@ -847,16 +860,16 @@ nav input {
 }
 .demoNote,
 .board > p {
-  color: #b8b8b8;
+  color: var(--secondary);
   margin-bottom: 12px;
-  font-size: 0.825rem;
+  font-size: var(--small-size);
 }
 .board {
   flex: 1;
   min-width: 0;
+  container: board / inline-size;
   overflow: auto;
   padding: 16px;
-  background: #080808;
 }
 .tiles {
   display: grid;
@@ -870,9 +883,9 @@ nav input {
   display: block;
   text-align: left;
   min-width: 0;
-  color: #c4c4c4;
+  color: var(--text);
   border-radius: 5px 5px 0 0;
-  --caption-height: 24px;
+  --caption-height: 1.75rem;
   overflow: hidden;
 }
 .tile.audio {
@@ -918,7 +931,8 @@ main:has(dialog[open]) .tile {
 }
 .tileTools,
 .tileQuick,
-.tile .play {
+.tile .play,
+.caption .runtime {
   visibility: var(--tools-visible, hidden);
   opacity: var(--tools-opacity, 0);
   transition:
@@ -940,23 +954,23 @@ main:has(dialog[open]) .tile {
 .tileTools {
   top: 0;
   justify-content: flex-end;
-  padding: 4px 11px 14px;
-  background: linear-gradient(to bottom, #070707c2, #09090980 54%, transparent);
+  padding: 5px 11px;
 }
 .tileQuick {
   bottom: var(--caption-height);
-  padding: 14px 11px 4px;
-  background: linear-gradient(to top, #070707c2, #09090980 46%, transparent);
+  padding: 5px 11px;
 }
 .tileTools button,
 .tileQuick button {
   pointer-events: var(--tools-hit, none);
   padding-inline: 1px;
-  min-height: 27px;
-  font-size: 0.78rem;
+  min-height: 28px;
+  font-size: var(--small-size);
   color: #fff;
-  font-weight: 500;
-  text-shadow: 0 1px 4px #000;
+  font-weight: 600;
+  /* Outline only the lettering to keep it legible over a bright frame. */
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px rgb(0 0 0 / 68%);
   white-space: nowrap;
 }
 .tileQuick .tileStop {
@@ -984,7 +998,7 @@ main:has(dialog[open]) .tile {
   left: 7px;
   top: 7px;
   padding: 3px 6px;
-  font-size: 0.73rem;
+  font-size: var(--meta-size);
   color: #eee;
   background: #111b;
   border-radius: 5px;
@@ -1006,7 +1020,7 @@ main:has(dialog[open]) .tile {
   }
   .tileTools button,
   .tileQuick button {
-    font-size: 12px;
+    font-size: var(--meta-size);
     min-height: 25px;
   }
   .tile .cover:has(.workflowMark) .badge {
@@ -1014,17 +1028,22 @@ main:has(dialog[open]) .tile {
     bottom: 7px;
   }
 }
-@container tile (max-width:139px) {
+@container tile (max-width:152px) {
   .tileTools,
   .tileQuick {
-    gap: 0 4px;
     padding-inline: 5px;
   }
   .tileTools button,
   .tileQuick button {
-    font-size: 11px;
-    min-height: 22px;
     padding-inline: 0;
+  }
+  .tileTools:has(.pinned) {
+    column-gap: 5px;
+  }
+}
+@container tile (max-width:138px) {
+  .tileTools:has(.pinned) button {
+    font-size: 0.75rem;
   }
 }
 
@@ -1055,8 +1074,8 @@ main:has(dialog[open]) .tile {
 }
 .restoreDemo {
   margin: 0 0 12px auto;
-  color: #b0b0b0;
-  font-size: 0.8rem;
+  color: var(--dim);
+  font-size: var(--small-size);
 }
 
 .photo.accepts,
@@ -1138,16 +1157,6 @@ main:has(dialog[open]) .tile {
 .tile.audio .cover {
   background: linear-gradient(150deg, #242424, #191919);
 }
-.cover::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px #d7c4ff63;
-  pointer-events: none;
-  opacity: var(--tools-opacity, 0);
-  transition: opacity 0.13s;
-}
 .cover .hoverPlayer {
   position: absolute;
   inset: 0;
@@ -1164,9 +1173,9 @@ main:has(dialog[open]) .tile {
 .noPoster {
   position: absolute;
   inset: 0;
-  color: #acacac;
+  color: var(--dim);
   background: #1b1b1b;
-  font-size: 12px;
+  font-size: var(--small-size);
 }
 .noPoster span {
   position: absolute;
@@ -1189,10 +1198,11 @@ main:has(dialog[open]) .tile {
   }
 }
 .caption {
-  font-size: 0.75rem;
+  font-size: var(--small-size);
   height: var(--caption-height);
   padding: 0 7px;
-  gap: 6px;
+  font-weight: 500;
+  gap: calc(6px * var(--tools-opacity, 0));
 }
 .caption svg {
   width: 12px;
@@ -1224,16 +1234,16 @@ main:has(dialog[open]) .tile {
   --wave-end: #404040;
 }
 .music b {
-  font-size: 0.78rem;
+  font-size: var(--ui-size);
   max-width: 84%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  font-weight: 600;
 }
 .music small {
-  color: #888;
-  font-size: 0.7rem;
+  color: var(--dim);
+  font-size: var(--meta-size);
 }
 .play {
   position: absolute;
@@ -1299,12 +1309,12 @@ main:has(dialog[open]) .tile {
 .empty p,
 .detail p,
 form p {
-  font-size: 0.875rem;
-  color: #c0c0c0;
+  font-size: var(--ui-size);
+  color: var(--secondary);
 }
 .empty button,
 .back {
-  font-size: 0.84rem;
+  font-size: var(--ui-size);
   color: var(--iris);
   padding: 7px 10px;
 }
@@ -1362,7 +1372,7 @@ form p,
 .renameDialog .row button.restoreName {
   margin-right: auto;
   padding-inline: 0;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   color: var(--accent);
   background: none;
 }
@@ -1381,7 +1391,7 @@ form p,
   border-color: #e97786;
 }
 .renameDialog p {
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
 }
 .renameDialog .row {
   gap: 9px;
@@ -1485,9 +1495,9 @@ form p,
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 600;
-  color: #dcdcdc;
+  color: var(--text);
 }
 .taskState svg {
   width: 19px;
@@ -1499,11 +1509,11 @@ form p,
 }
 .taskState.ended,
 .taskState.canceled {
-  color: #d8d8d8;
+  color: var(--secondary);
 }
 .detail .taskReason {
   margin-top: -8px;
-  color: #c0c0c0;
+  color: var(--secondary);
 }
 .receiptHelp {
   padding: 13px 15px;
@@ -1512,13 +1522,13 @@ form p,
   border-radius: 10px;
 }
 .detail .receiptHelp p {
-  color: #d0d0d0;
+  color: var(--secondary);
 }
 .receiptHelp a,
 .receiptHelp summary {
   justify-content: flex-start;
-  color: #c4c4c4;
-  font-size: 0.84rem;
+  color: var(--secondary);
+  font-size: var(--small-size);
   padding: 0;
   margin-top: 10px;
 }
@@ -1544,7 +1554,7 @@ form p,
   text-align: center;
   text-wrap: balance;
   max-width: 90%;
-  color: #b8b8b8;
+  color: var(--dim);
 }
 @container (max-height: 187px) {
   .waiting {
@@ -1564,13 +1574,13 @@ form p,
   }
   .waiting {
     gap: 1px;
-    font-size: 0.8125rem;
+    font-size: var(--small-size);
   }
 }
 .facts dd {
   text-align: right;
   overflow-wrap: anywhere;
-  color: #ececec;
+  color: var(--text);
   margin: 0;
   user-select: text;
 }
@@ -1646,6 +1656,9 @@ form p,
   .tiles:not(.single, .compact, .personal) .tile:nth-child(-n + 2) .cover {
     height: var(--size);
   }
+}
+/* Keep even the narrowest sample card wide enough for the text actions. */
+@container board (max-width:809px) {
   .tiles:not(.single, .compact, .personal) .tile:nth-child(9n + 4),
   .tiles:not(.single, .compact, .personal) .tile:nth-child(9n + 5) {
     grid-column: span 2;
@@ -1664,7 +1677,7 @@ form p,
     gap: 10px;
   }
   .expire {
-    font-size: 0.75rem;
+    font-size: var(--meta-size);
   }
   .crumb {
     gap: 6px;
@@ -1768,7 +1781,7 @@ form p,
     padding: 6px 11px;
   }
   .expire {
-    font-size: 0.75rem;
+    font-size: var(--meta-size);
     gap: 4px;
   }
   .expire svg {
@@ -1851,9 +1864,6 @@ form p,
   .back {
     margin: 5px auto 12px;
   }
-  .caption {
-    font-size: 0.75rem;
-  }
   .empty {
     padding: 10px;
   }
@@ -1886,9 +1896,6 @@ form p,
   }
   .space header {
     gap: 6px;
-  }
-  .identity {
-    font-size: 0.78rem;
   }
   .display {
     gap: 6px;
@@ -1955,7 +1962,7 @@ form p,
   margin: 8px 0 0;
   color: #ffc5c8;
   line-height: 1.6;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
 }
 .fileIssue > svg {
   margin-top: 2px;
@@ -1966,8 +1973,8 @@ form p,
   padding: 2px;
 }
 .speedSwitch {
-  font-size: 0.84rem;
-  color: #c0c0c0;
+  font-size: var(--ui-size);
+  color: var(--secondary);
   gap: 7px;
 }
 
@@ -1990,8 +1997,8 @@ form p,
   height: 100%;
   flex-direction: column;
   gap: 11px;
-  font-size: 0.83rem;
-  color: #c9c9c9;
+  font-size: var(--ui-size);
+  color: var(--secondary);
 }
 .pickAudio .wave {
   height: 33px;
@@ -2016,8 +2023,8 @@ form p,
   position: relative;
 }
 .audioName small {
-  font-size: 0.75rem;
-  color: #a8a8a8;
+  font-size: var(--meta-size);
+  color: var(--dim);
   margin-left: 9px;
 }
 .access {
@@ -2027,7 +2034,7 @@ form p,
   margin: 0;
 }
 .access legend {
-  font-size: 0.88rem;
+  font-size: var(--ui-size);
   padding: 0;
   margin-bottom: 8px;
 }
@@ -2050,7 +2057,7 @@ form p,
 .access .chosen {
   background: #b8b8b81f;
   border-color: #b8b8b899;
-  color: #ececec;
+  color: var(--text);
 }
 .access label:focus-within {
   outline: 2px solid #acacac;
@@ -2067,12 +2074,12 @@ form p,
 .access small {
   display: block;
   margin-top: 9px;
-  color: #acacac;
+  color: var(--dim);
   line-height: 1.6;
 }
 .privacyMark {
   display: flex;
-  color: #b4b4b4;
+  color: var(--dim);
 }
 .privacyMark svg {
   width: 13px;
@@ -2163,7 +2170,7 @@ form p,
   flex: none;
   white-space: nowrap;
   color: #dfccff;
-  font-size: 0.845rem;
+  font-size: var(--ui-size);
   font-weight: 500;
 }
 
@@ -2192,9 +2199,9 @@ form p,
   padding: 10px 12px;
   border: 1px solid #404040;
   background: #202020f5;
-  color: #dcdcdc;
+  color: var(--secondary);
   border-radius: 9px;
-  font-size: 0.845rem;
+  font-size: var(--small-size);
   z-index: 3;
   margin-bottom: 12px;
   overflow-wrap: anywhere;
@@ -2204,7 +2211,7 @@ form p,
   pointer-events: none;
   padding: 30px 12px;
   justify-content: center;
-  font-size: 0.94rem;
+  font-size: 1rem;
 }
 .receipt button {
   margin-left: auto;
@@ -2234,7 +2241,7 @@ form p,
   }
   .identity,
   .libraryUpload {
-    font-size: 0.8rem;
+    font-size: var(--small-size);
     padding-inline: 8px;
     gap: 5px;
   }
@@ -2248,7 +2255,6 @@ form p,
   }
   .libraryUpload {
     padding-inline: 10px;
-    font-size: 0.8rem;
   }
   .receipt,
   .dropMessage {
@@ -2261,7 +2267,7 @@ form p,
   }
   .libraryUpload,
   .identity {
-    font-size: 0.78rem;
+    font-size: var(--small-size);
     padding-inline: 8px;
     gap: 5px;
   }
@@ -2276,7 +2282,7 @@ form p,
 }
 .detail .dialogHead button.renameDetail {
   width: auto;
-  font-size: 0.8125rem;
+  font-size: var(--small-size);
   color: var(--accent);
 }
 .detail .dialogHead button.renameDetail:hover {
@@ -2289,8 +2295,8 @@ form p,
 .detail .row .detailDownload,
 .detail .row button:not(.primary) {
   padding: 6px 4px;
-  font-size: 0.84rem;
-  color: #dfdfdf;
+  font-size: var(--ui-size);
+  color: var(--secondary);
   min-height: 34px;
 }
 .detail .row .detailDownload:hover,
@@ -2314,7 +2320,7 @@ form p,
 .generationSettings summary {
   padding: 13px 0 0;
   gap: 5px;
-  color: #bcbcbc;
+  color: var(--secondary);
 }
 .generationSettings summary:hover {
   color: #e8e8e8;
@@ -2327,16 +2333,16 @@ form p,
   user-select: all;
 }
 .generationSettings > span {
-  color: #acacac;
+  color: var(--dim);
 }
 .generationSettings h3 {
-  color: #a4a4a4;
+  color: var(--dim);
   margin: 15px 0 7px;
 }
 .generationSettings p {
-  color: #d4d4d4;
+  color: var(--secondary);
   white-space: pre-wrap;
-  font-size: 0.84rem;
+  font-size: var(--ui-size);
   line-height: 1.75;
   user-select: text;
   padding: 11px 12px;
@@ -2372,12 +2378,12 @@ form p,
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.8rem;
+  font-size: var(--small-size);
   font-weight: 500;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: #c8c8c8;
+  color: var(--secondary);
 }
 .waiting > .spin {
   color: var(--accent);
@@ -2394,7 +2400,7 @@ form p,
   color: var(--iris);
 }
 .waiting .runtime {
-  font-size: 0.875rem;
+  font-size: var(--ui-size);
   margin-top: 1px;
 }
 .runtime svg,
@@ -2404,14 +2410,16 @@ form p,
   color: currentColor;
 }
 .caption .runtime {
+  /* The filename has the entire row until the card controls appear. */
   flex: none;
+  max-width: calc(100% * var(--tools-opacity, 0));
   margin-left: auto;
-  font-size: 0.74rem;
-  color: #bcbcbc;
+  font-size: var(--small-size);
+  color: var(--secondary);
 }
 .facts .runtime {
   font-size: inherit;
-  color: #cccccc;
+  color: var(--secondary);
 }
 .tileOpen {
   container-type: inline-size;
@@ -2424,17 +2432,25 @@ form p,
     padding-inline: 3px;
   }
 }
+@container (max-width: 175px) {
+  .caption .runtime {
+    font-size: var(--meta-size);
+  }
+  .caption .runtime svg {
+    display: none;
+  }
+}
 
 .parentField {
   display: grid;
   gap: 7px;
-  color: #bcbcbc;
-  font-size: 0.84rem;
+  color: var(--secondary);
+  font-size: var(--ui-size);
   min-width: 0;
 }
 .parentField select {
-  font-size: 0.9rem;
-  color: #f4f4f4;
+  font-size: 1rem;
+  color: var(--text);
 }
 form {
   grid-template-columns: minmax(0, 1fr);
@@ -2448,24 +2464,24 @@ form select {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 5px 9px;
-  color: #d0d0d0;
+  color: var(--secondary);
   background: #282828;
   border: 1px solid #3c3c3c;
   border-radius: 9px;
   padding: 11px 12px;
-  font-size: 0.86rem;
+  font-size: var(--ui-size);
 }
 .inherited small {
   grid-column: 2;
   overflow-wrap: anywhere;
-  color: #b4b4b4;
+  color: var(--dim);
 }
 .branchToggle {
   position: absolute;
   width: 21px;
   height: 27px;
   border-radius: 5px;
-  color: #a8a8a8;
+  color: var(--dim);
 }
 .branchToggle:hover {
   background: #ffffff12;

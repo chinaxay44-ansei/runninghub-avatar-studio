@@ -188,10 +188,11 @@ button.glass:active:not(:disabled),
 .segmented button {
   position: relative;
   border-radius: 8px;
-  color: #aeaeae;
+  color: var(--secondary);
 }
 .segmented button[aria-pressed="true"] {
   color: #fff;
+  font-weight: 600;
 }
 .segmented button:hover:not(:disabled) {
   color: white;
