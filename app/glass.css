@@ -1,0 +1,403 @@
+/* Tint the reflections and the active controls, keeping the canvas black. */
+:root {
+  --spring: cubic-bezier(0.22, 1.32, 0.33, 1);
+  --glass-fill:
+    radial-gradient(ellipse 70% 85% at 50% 146%, #d6bbff32, transparent),
+    linear-gradient(174deg, #fff1f714, #ffffff03 44%, #decfff06);
+  --glass-shadow:
+    inset 0 1px 2px #ffffff20, inset 0 -1px 3px #ffffff1f,
+    inset 2px 0 5px #ffffff06, inset -2px 0 5px #ffffff06, 0 2px 6px #0003;
+  --glass-edge: linear-gradient(
+    144deg,
+    #fff5e7e6,
+    #f3bee54a 18%,
+    #c6a7ff1c 41%,
+    #dec7ff38 66%,
+    #c4f9efa6
+  );
+}
+
+:where(button, a).glass:not(.tileEdit, .enlarge) {
+  position: relative;
+  isolation: isolate;
+}
+.glass {
+  background-color: #ffffff0e;
+  background-image: var(--glass-fill);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
+  color: #fafafa;
+}
+/* Apply optical blur where a control can actually overlap imagery. */
+:is(.cover, .photo, .photoViewer) .glass,
+.glass.tileTools,
+.glass.tileEdit {
+  backdrop-filter: blur(12px) saturate(1.12);
+}
+/* The outer 1px reflects light independently of the transparent centre. */
+.glass::before,
+.speedSwitch span::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-edge);
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+:is(button.glass, a.glass, .segmented, .tileTools)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s;
+  background:
+    radial-gradient(
+      ellipse 82px 54px at var(--light-x, 50%) var(--light-y, 15%),
+      #e5caff29,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 56px 2px at var(--light-x, 50%) 0%,
+      #ffecf9ef,
+      #e8c3ff85 37%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 38px 1.5px at calc(100% - var(--light-x, 50%)) 100%,
+      #baffeee0,
+      #dec2ff6e 42%,
+      transparent
+    );
+}
+@media (hover: hover) {
+  :is(button.glass, a.glass, .segmented, .tileTools):hover:not(
+      :disabled
+    )::after {
+    opacity: 1;
+    transition-duration: 0.12s;
+  }
+}
+:is(
+  button.glass,
+  a.glass,
+  .tileTools button,
+  .segmented button,
+  .display button
+) {
+  transition:
+    scale 0.4s var(--spring),
+    opacity 0.16s,
+    color 0.18s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+:is(
+    button.glass,
+    a.glass,
+    .tileTools button,
+    .segmented button,
+    .display button
+  ):active:not(:disabled) {
+  scale: 0.94;
+  transition-duration: 0.09s;
+}
+.libraryUpload {
+  color: #f2eaff;
+  background-color: #ce9cff10;
+}
+.libraryUpload svg,
+.glass.identity svg,
+.tileTools .renameTool svg {
+  color: var(--iris);
+}
+.glass.primary,
+.segmented .lens {
+  --glass-edge: linear-gradient(
+    136deg,
+    #ffecfe,
+    #efcaff60 21%,
+    #e3ccff30 52%,
+    #dfbdff70 81%,
+    #e6fff3d9
+  );
+  --glass-shadow:
+    inset 0 1px 2px #fff4ff34, inset 0 -1px 3px #d7b4ff38,
+    inset 1px 0 6px #fbc6fe14, 0 0 13px #b375ff14;
+  background-color: #bd85ff38;
+}
+.glass.primary:hover:not(:disabled) {
+  background-color: #bf8bff53;
+}
+
+.primary.generate {
+  --glass-edge: linear-gradient(
+    114deg,
+    #fff2e8,
+    #efbbff95 13%,
+    #d5adff45 38%,
+    #e6c7ffe6 59%,
+    #e1c2ff52 78%,
+    #dafff6f0
+  );
+  --glass-fill:
+    radial-gradient(ellipse 56% 61% at 49% 125%, #dfb3ff8f, transparent),
+    radial-gradient(ellipse 34% 57% at 13% -24%, #ffe0ea60, transparent),
+    radial-gradient(ellipse 14% 78% at 106% 84%, #b2f1e83d, transparent),
+    linear-gradient(177deg, #ffefff1e, #d3b0ff06 54%, #efdeff13);
+  --glass-shadow:
+    inset 0 1px 3px #fff0ff47, inset 2px 0 5px #efcaff29,
+    inset -2px 0 4px #e2dcff24, inset 0 -2px 6px #d195ff3a,
+    0 3px 19px -4px #bb75ff42;
+  background-color: #b580f84a;
+  text-shadow: 0 1px 5px #251233bd;
+}
+.primary.generate:hover:not(:disabled) {
+  background-color: #c08bff60;
+  box-shadow:
+    var(--glass-shadow),
+    0 0 25px -7px #cf92ff52;
+}
+.primary.generate:active:not(:disabled) {
+  scale: 0.976 0.92;
+}
+.primary.generate svg:not(.spin) {
+  color: #f9e8ff;
+  filter: drop-shadow(0 0 5px #f4cfff77);
+  transition: rotate 0.45s var(--spring);
+}
+.primary.generate:hover svg:not(.spin) {
+  rotate: -14deg;
+}
+
+.segmented {
+  --inset: 4px;
+  --count: 3;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  gap: 0;
+  padding: var(--inset);
+  background: #0c0c0c;
+  border: 1px solid #ffffff20;
+  border-radius: 999px;
+  isolation: isolate;
+}
+.filters {
+  --inset: 3px;
+  --count: 4;
+  width: 166px;
+  flex-shrink: 0;
+}
+.segmented .lens {
+  position: absolute;
+  left: var(--inset);
+  top: var(--inset);
+  bottom: var(--inset);
+  width: calc((100% - 2 * var(--inset)) / var(--count));
+  pointer-events: none;
+  transform: translateX(calc(100% * var(--selected, 0)));
+  transition:
+    transform 0.46s cubic-bezier(0.26, 1.13, 0.34, 1),
+    background-color 0.18s;
+}
+.segmented:has(button:active:not(:disabled)) .lens {
+  transform: translateX(calc(100% * var(--selected, 0))) scale(1.045, 1.09);
+  background-color: #c094ff48;
+}
+.segmented button {
+  position: relative;
+  border-radius: 999px;
+  color: #aeaeae;
+}
+.segmented button[aria-pressed="true"] {
+  color: #fff;
+}
+.segmented button:hover:not(:disabled) {
+  color: white;
+}
+@media (max-width: 990px) {
+  .filters {
+    width: 136px;
+  }
+}
+@media (max-width: 355px) {
+  .filters {
+    width: 128px;
+  }
+}
+
+.speedSwitch span {
+  position: relative;
+  width: 37px;
+  height: 22px;
+  border-radius: 22px;
+  background: #ffffff12;
+  box-shadow: inset 0 1px 3px #0005;
+  transition: background-color 0.24s;
+}
+.speedSwitch span::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 16px;
+  background: #ddd;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 1px #fffd,
+    0 1px 4px #0007;
+  transition:
+    transform 0.36s var(--spring),
+    width 0.2s,
+    background-color 0.2s;
+}
+.speedSwitch[aria-checked="true"] {
+  color: var(--iris);
+}
+.speedSwitch[aria-checked="true"] span {
+  background: #ae81fa99;
+  box-shadow:
+    inset 0 1px 4px #613d93,
+    0 0 10px #ba96ff2b;
+}
+.speedSwitch[aria-checked="true"] span::after {
+  background: #fdf8ff;
+  transform: translateX(15px);
+  box-shadow:
+    inset 0 1px 2px #ffffff59,
+    0 1px 3px #0004;
+}
+.speedSwitch:active:not(:disabled) span::after {
+  width: 19px;
+}
+.speedSwitch[aria-checked="true"]:active:not(:disabled) span::after {
+  transform: translateX(12px);
+}
+
+:is(
+  .tileTools,
+  .tile .tileEdit:not(.tileStop),
+  .play,
+  .music i,
+  .enlarge,
+  .replace,
+  .photoViewer .dialogHead button
+) {
+  background-color: #0b0b0b6b;
+  text-shadow: 0 1px 3px #0006;
+}
+:is(
+  .tileTools,
+  .tile .tileEdit:not(.tileStop),
+  .play,
+  .music i,
+  .enlarge,
+  .replace
+) {
+  --glass-edge: linear-gradient(
+    148deg,
+    #fff6ecd9,
+    #ebbafa38 36%,
+    #d0abff3b 70%,
+    #ccfcefc9
+  );
+}
+.tileTools button,
+.tile .tileEdit,
+.ratioSetting span {
+  border-radius: 999px;
+}
+.tileTools,
+.tile .tileEdit {
+  transition:
+    opacity 0.15s,
+    scale 0.35s var(--spring),
+    translate 0.35s var(--spring),
+    background-color 0.18s;
+}
+.tile:hover .play,
+.tile:hover .music i,
+.tile .tileEdit:not(.tileStop):hover:not(:disabled) {
+  background-color: #23182d94;
+}
+.play,
+.music i {
+  transition:
+    scale 0.35s var(--spring),
+    background-color 0.18s;
+}
+.tileOpen:hover :is(.play, .music i) {
+  scale: 1.08;
+}
+@media (hover: hover) {
+  .tile:not(:hover, :has(:focus-visible)) .tileTools {
+    translate: 0 -4px;
+    scale: 0.95;
+  }
+  .tile:not(:hover, :has(:focus-visible)) .tileEdit {
+    translate: 0 4px;
+    scale: 0.95;
+  }
+}
+
+.dir {
+  border-radius: 999px;
+}
+.display button {
+  border-radius: 50%;
+}
+.display button:hover {
+  box-shadow: 0 0 0 6px var(--hover);
+  background: var(--hover);
+}
+.display input::-webkit-slider-thumb {
+  transition: scale 0.28s var(--spring);
+}
+.display input:active::-webkit-slider-thumb {
+  scale: 1.3;
+}
+.dialogHead > button:hover {
+  background-color: #ffffff1f;
+}
+.primary.red,
+.row button:not(.restoreName) {
+  border-radius: 999px;
+}
+dialog:not(.viewer, .photoViewer)[open] {
+  transition:
+    opacity 0.16s ease-out,
+    scale 0.28s var(--spring);
+}
+@starting-style {
+  dialog:not(.viewer, .photoViewer)[open] {
+    opacity: 0;
+    scale: 0.955;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .segmented:has(button:active:not(:disabled)) .lens {
+    transform: translateX(calc(100% * var(--selected, 0)));
+  }
+  .generate:hover svg:not(.spin),
+  .photo:hover .photoMark {
+    rotate: none;
+    transform: none;
+  }
+  button:active:not(:disabled),
+  .tileOpen:hover :is(.play, .music i),
+  .tile .tileEdit,
+  .tile .tileTools {
+    scale: 1 !important;
+  }
+  .tile .tileEdit,
+  .tile .tileTools {
+    translate: none !important;
+  }
+}

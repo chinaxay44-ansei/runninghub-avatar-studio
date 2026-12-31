@@ -1,0 +1,1 @@
+ALTER TABLE `folders` ADD `shared` integer DEFAULT 0 NOT NULL;

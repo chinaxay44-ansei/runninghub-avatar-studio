@@ -1,0 +1,4 @@
+# Only for local development. Copy to .dev.vars and keep that file private.
+STAFF_NAMES="测试甲,测试乙"
+RUNNINGHUB_API_KEY=""
+RUNNINGHUB_CALLBACK_ORIGIN=""
