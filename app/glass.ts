@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 
 // Only the control under the pointer needs a light source. Don't re-render the board.
-const controls = ".segmented, button.glass, a.glass, .tileTools";
+const controls = "button.glass";
 
-export function useGlassLight() {
+export function useStudioSurface() {
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const surface = root.current;
@@ -11,6 +11,14 @@ export function useGlassLight() {
     const motion = window.matchMedia(
       "(prefers-reduced-motion: no-preference) and (any-hover: hover)",
     );
+    // Only one card should own the actions, even when focus and the pointer differ.
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === "Tab") surface.toggleAttribute("data-tabbing", true);
+    };
+    const pointer = () => {
+      if (surface.hasAttribute("data-tabbing"))
+        surface.removeAttribute("data-tabbing");
+    };
     let frame = 0;
     let x = 0;
     let y = 0;
@@ -30,6 +38,7 @@ export function useGlassLight() {
       );
     }
     function move(event: PointerEvent) {
+      pointer();
       if (
         !motion.matches ||
         event.pointerType === "touch" ||
@@ -47,10 +56,14 @@ export function useGlassLight() {
       window.cancelAnimationFrame(frame);
       frame = 0;
     }
+    surface.addEventListener("keydown", keyboard, true);
+    surface.addEventListener("pointerdown", pointer, true);
     surface.addEventListener("pointermove", move, { passive: true });
     surface.addEventListener("pointerleave", clear);
     return () => {
       clear();
+      surface.removeEventListener("keydown", keyboard, true);
+      surface.removeEventListener("pointerdown", pointer, true);
       surface.removeEventListener("pointermove", move);
       surface.removeEventListener("pointerleave", clear);
     };

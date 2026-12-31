@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { RotateCcw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { assetStem, nameError } from "./settings";
 
 // Keep the existing detail view open beneath the rename dialog, preserving
@@ -65,7 +65,6 @@ export function FileRename({
           type="button"
           disabled={busy}
           aria-label="关闭重命名"
-          className="glass"
           onClick={() => dialog.current?.close()}
         >
           <X />
@@ -105,13 +104,11 @@ export function FileRename({
                 field.current?.focus();
               }}
             >
-              <RotateCcw />
               恢复默认
             </button>
           )}
           <button
             type="button"
-            className="glass"
             disabled={busy}
             onClick={() => dialog.current?.close()}
           >

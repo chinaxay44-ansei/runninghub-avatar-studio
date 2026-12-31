@@ -11,48 +11,29 @@ import {
   type CSSProperties,
 } from "react";
 import {
-  ImagePlus,
-  AudioLines,
   Globe2,
   LockKeyhole,
-  Gauge,
   ChevronRight,
   ChevronDown,
-  UserRound,
-  LogOut,
   X,
   LoaderCircle,
-  Download,
   RefreshCw,
   Play,
   Pause,
   FolderOpen,
-  Folder as FolderIcon,
-  Plus,
   Search,
   ArrowDownWideNarrow,
   Ellipsis,
-  Image as Photo,
-  Video,
   LayoutGrid,
   Rows3,
-  FolderInput,
   Clock3,
   Upload,
   FileVideo,
   CircleAlert,
   CircleStop,
   ExternalLink,
-  Sparkles,
-  SlidersHorizontal,
-  ScanFace,
-  Zap,
   Pin,
   Maximize2,
-  Trash2,
-  SquarePen,
-  Pencil,
-  Music2,
 } from "lucide-react";
 import {
   arrange,
@@ -69,7 +50,7 @@ import {
 } from "./board";
 import { useTempo } from "./use-tempo";
 import { FileRename } from "./file-rename";
-import { useGlassLight } from "./glass";
+import { useStudioSurface } from "./glass";
 import { localPoster, useVideoHover, VideoCover } from "./video-preview";
 import {
   generationLabel,
@@ -163,6 +144,7 @@ type Asset = {
   title: string;
   src: string;
   job?: Job;
+  linkExpired?: boolean;
   photo?: number;
   voice?: number;
 };
@@ -300,11 +282,12 @@ function ReceiptHelp({
   );
 }
 const filters = [
-  ["all", "全部", LayoutGrid],
-  ["image", "图片", Photo],
-  ["video", "视频", Video],
-  ["audio", "音频", AudioLines],
+  ["all", "全部"],
+  ["image", "图片"],
+  ["video", "视频"],
+  ["audio", "音频"],
 ] as const;
+const linkExpired = (job: Job, now: number) => now - job.checked >= 86400000;
 function assetsFor(job: Job, now: number): Asset[] {
   return boardKinds(job, now).map((kind) => ({
     id: job.id + kind,
@@ -313,6 +296,7 @@ function assetsFor(job: Job, now: number): Asset[] {
     title: job.title,
     src: "/api/download?id=" + job.id + "&kind=" + kind + "&preview=1",
     job,
+    linkExpired: linkExpired(job, now),
   }));
 }
 
@@ -326,13 +310,13 @@ function Runtime({
   detail?: boolean;
 }) {
   const running = active(job);
-  const [, tick] = useState(0);
+  const [now, tick] = useState(Date.now);
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => tick((n) => n + 1), 1000);
+    const timer = window.setInterval(() => tick(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [running]);
-  const value = elapsed(job, Date.now() + offset);
+  const value = elapsed(job, now + offset);
   if (!value) return null;
   const label = running ? "已运行" : "总耗时";
   return (
@@ -475,11 +459,9 @@ function Sound({
           className="replaceAudio"
           disabled={disabled}
           aria-label="点击更换音频"
-          title="点击更换音频"
           onClick={replace}
         />
       )}
-
       <audio
         ref={ref}
         src={src}
@@ -508,7 +490,6 @@ function Sound({
       </div>
       <div className="times">
         <button
-          className="glass"
           aria-label={playing ? "暂停" : "播放音频"}
           onClick={() =>
             playing
@@ -525,11 +506,7 @@ function Sound({
   );
 }
 const workflowOptions = Object.keys(workflowNames) as Workflow[];
-const workflowIcons = {
-  general: SlidersHorizontal,
-  quick: Zap,
-  sensenova: ScanFace,
-};
+
 const workflowHints = {
   general: "可用提示词调整动作",
   quick: "只用照片和音频生成，建议使用半身近景",
@@ -627,12 +604,6 @@ function GenerationSettings({ job }: { job: Job }) {
     </details>
   );
 }
-const editHint = (a: Asset) =>
-  a.job?.model === "upload" && a.kind === "video"
-    ? "手动上传的视频没有生成参数"
-    : a.job && a.job.model !== "upload"
-      ? "将这次生成的素材和参数载入左侧"
-      : "将素材载入左侧";
 const canEdit = (a: Asset) => a.job?.model !== "upload" || a.kind !== "video";
 function deleteHint(a: Asset, shared: boolean) {
   const job = a.job;
@@ -750,10 +721,14 @@ function Tile({
         <div className="cover">
           {a.kind === "audio" ? (
             <div className="music">
-              <Wave />
-              <i className="glass">
-                <Play fill="currentColor" />
-              </i>
+              <span className="waveLine">
+                <Wave />
+                <i className="play" aria-hidden="true">
+                  <Play fill="currentColor" />
+                </i>
+              </span>
+              <b dir="auto">{a.title}</b>
+              <small>音频</small>
             </div>
           ) : a.photo !== undefined ? (
             <Presenter n={a.photo} />
@@ -801,32 +776,18 @@ function Tile({
           )}
           {video && !waiting && (
             <>
-              <i className="glass play">
+              <i className="play" aria-hidden="true">
                 <Play fill="currentColor" />
               </i>
-              <span className="badge" data-saved={!!j?.archived}>
-                {j
-                  ? j.archived
-                    ? "已保存"
-                    : Date.now() - j.checked >= 86400000
-                      ? "链接失效"
-                      : "转存中"
-                  : "配音示例"}
-              </span>
+              {j && !j.archived && (
+                <span className="badge">
+                  {a.linkExpired ? "链接失效" : "转存中"}
+                </span>
+              )}
             </>
           )}
           {j?.workflow && j.workflow !== "general" && (
-            <span
-              className={"workflowMark" + (pinned ? " belowPin" : "")}
-              data-mode={j.workflow}
-            >
-              {j.workflow === "quick" ? (
-                <Zap aria-hidden="true" fill="currentColor" />
-              ) : (
-                <ScanFace aria-hidden="true" />
-              )}
-              {workflowNames[j.workflow]}
-            </span>
+            <span className="workflowMark">{workflowNames[j.workflow]}</span>
           )}
           {pinned && (
             <span className="pin" aria-hidden="true">
@@ -835,61 +796,62 @@ function Tile({
           )}
         </div>
         <span className="caption">
-          {a.kind === "audio" ? <Music2 /> : video ? <Video /> : <Photo />}
           <span dir="auto">{a.title}</span>
           {j && !waiting && j.model !== "upload" && (
             <Runtime job={j} offset={offset} />
           )}
         </span>
       </button>
-      <button
-        type="button"
-        className="glass tileEdit"
-        disabled={locked || !canEdit(a)}
-        aria-description={editHint(a)}
-        aria-label={"重新编辑 " + a.title}
-        onClick={reedit}
-      >
-        <Pencil />
-        重新编辑
-      </button>
-      {j && video && canCancel(j) && (
-        <button
-          type="button"
-          className="tileEdit tileStop"
-          aria-label={"取消生成 " + a.title}
-          onClick={cancel}
-        >
-          <CircleStop aria-hidden="true" />
-          取消生成
-        </button>
-      )}
-      <div className="glass tileTools">
-        <button
-          type="button"
-          className="renameTool"
-          aria-label={"重命名 " + a.title}
-          onClick={rename}
-        >
-          <SquarePen aria-hidden="true" />
-          <span>重命名</span>
+      <div className="tileTools">
+        <button type="button" aria-label={"重命名 " + a.title} onClick={rename}>
+          重命名
         </button>
         <button
+          type="button"
           className="trash"
           aria-label={"删除 " + a.title}
           onClick={remove}
         >
-          <Trash2 />
+          删除
         </button>
         <button
+          type="button"
           className={pinned ? "pinned" : ""}
           aria-label={pinTitle + " " + a.title}
           aria-pressed={pinned}
           onClick={pin}
         >
-          <Pin fill={pinned ? "currentColor" : "none"} />
+          {pinTitle}
         </button>
       </div>
+      {(canEdit(a) || (j && video && canCancel(j))) && (
+        <div className="tileQuick">
+          {canEdit(a) && (
+            <button
+              type="button"
+              className="tileEdit"
+              disabled={locked}
+              aria-describedby={
+                j && j.model !== "upload" ? "edit-task-hint" : "edit-asset-hint"
+              }
+              aria-label={"重新编辑 " + a.title}
+              onClick={reedit}
+            >
+              重新编辑
+            </button>
+          )}
+          {j && video && canCancel(j) && (
+            <button
+              type="button"
+              className="tileStop"
+              aria-label={"取消生成 " + a.title}
+              onClick={cancel}
+            >
+              取消生成
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -905,7 +867,7 @@ type Mode =
   | "photo"
   | "logout";
 export default function Studio() {
-  const surface = useGlassLight();
+  const surface = useStudioSurface();
   const hover = useVideoHover();
   const [name, user] = useState(""),
     [folders, setFolders] = useState<Folder[]>([]),
@@ -968,7 +930,7 @@ export default function Studio() {
   useEffect(() => setFileIssue(undefined), [img, audio, name]);
   const general = workflow === "general";
   const senseNova = workflow === "sensenova";
-  const GenerateIcon = general ? Sparkles : workflowIcons[workflow];
+
   const imageURL = useURL(img),
     audioURL = useURL(tempo.file);
   const demoMode = !name || selected === "example";
@@ -1024,7 +986,7 @@ export default function Studio() {
       (j.status === "SUCCESS" &&
         !j.videoDeleted &&
         !j.archived &&
-        Date.now() - j.checked < 86400000),
+        !linkExpired(j, now)),
   ).length;
   const reset = () => {
     picture(undefined);
@@ -1775,11 +1737,7 @@ export default function Studio() {
         aria-current={selected === id ? "true" : undefined}
         onClick={() => change(id)}
       >
-        {selected === id ? (
-          <FolderOpen className="folder" />
-        ) : (
-          <FolderIcon className="folder" />
-        )}
+        <span className="folder" aria-hidden="true" />
         <b>{label}</b>
         {f && (
           <span
@@ -1816,16 +1774,9 @@ export default function Studio() {
           </button>
           {menu === id && (
             <div className="menu">
-              <button onClick={() => open("create", f)}>
-                <Plus />
-                新建子文件夹
-              </button>
-              <button onClick={() => open("rename", f)}>
-                <Pencil />
-                文件夹设置
-              </button>
+              <button onClick={() => open("create", f)}>新建子文件夹</button>
+              <button onClick={() => open("rename", f)}>文件夹设置</button>
               <button className="danger" onClick={() => open("remove", f)}>
-                <Trash2 />
                 删除文件夹
               </button>
             </div>
@@ -1876,7 +1827,7 @@ export default function Studio() {
       {preview && (
         <button
           type="button"
-          className="glass renameDetail"
+          className="renameDetail"
           aria-label="重命名"
           onClick={() =>
             startRename({
@@ -1886,14 +1837,10 @@ export default function Studio() {
             })
           }
         >
-          <SquarePen />
+          重命名
         </button>
       )}
-      <button
-        className="glass"
-        aria-label="关闭"
-        onClick={() => dialog.current?.close()}
-      >
+      <button aria-label="关闭" onClick={() => dialog.current?.close()}>
         <X />
       </button>
     </div>
@@ -1923,29 +1870,27 @@ export default function Studio() {
             role="group"
             aria-label="数字人工作流"
           >
-            <span className="glass lens" aria-hidden="true" />
-            {workflowOptions.map((key) => {
-              const Icon = workflowIcons[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  data-mode={key}
-                  disabled={!!busy}
-                  aria-pressed={workflow === key}
-                  aria-description={workflowHints[key]}
-                  onClick={() => {
-                    if (key !== workflow) {
-                      setWorkflow(key);
-                      tell("");
-                    }
-                  }}
-                >
-                  <Icon aria-hidden="true" />
-                  {workflowNames[key]}
-                </button>
-              );
-            })}
+            <span className="lens" aria-hidden="true" />
+            {workflowOptions.map((key) => (
+              <button
+                key={key}
+                type="button"
+                disabled={!!busy}
+                aria-pressed={workflow === key}
+                aria-describedby={"hint-" + key}
+                onClick={() => {
+                  if (key !== workflow) {
+                    setWorkflow(key);
+                    tell("");
+                  }
+                }}
+              >
+                {workflowNames[key]}
+                <span hidden id={"hint-" + key}>
+                  {workflowHints[key]}
+                </span>
+              </button>
+            ))}
           </div>
           <h3>
             数字人照片
@@ -1954,7 +1899,6 @@ export default function Studio() {
             )}
             {img && (
               <button disabled={!!busy} onClick={() => picture(undefined)}>
-                <X />
                 移除
               </button>
             )}
@@ -1984,22 +1928,17 @@ export default function Studio() {
                 </>
               ) : (
                 <span className="hint">
-                  <span aria-hidden="true" className="photoMark">
-                    <ImagePlus />
-                  </span>
-                  上传数字人照片
+                  <Upload aria-hidden="true" />
+                  <span>上传照片</span>
                 </span>
               )}
               {(img || !name) && (
-                <span className="glass replace">
-                  <Upload />
-                  {img ? "更换照片" : "上传照片"}
-                </span>
+                <span className="replace">{img ? "更换照片" : "上传照片"}</span>
               )}
             </button>
             {(img || !name) && (
               <button
-                className="glass enlarge"
+                className="enlarge"
                 aria-label="放大照片"
                 onClick={() => open("photo")}
               >
@@ -2027,7 +1966,6 @@ export default function Studio() {
                 tell("");
               }}
             >
-              <Gauge />
               1.1 倍变速
               <span />
             </button>
@@ -2127,7 +2065,6 @@ export default function Studio() {
               (destination?.shared ? " · 公开" : " · 私密")
             }
           >
-            <FolderOpen />
             <div className="destPath">
               {destination?.parent && (
                 <span className="destParent">
@@ -2143,24 +2080,20 @@ export default function Studio() {
               </div>
             </div>
           </div>
+          <span hidden id="generate-hint">
+            使用{workflowNames[workflow]} · {generationLabel} 生成
+          </span>
           <button
             className="glass primary generate"
-            title={
-              "使用" +
-              workflowNames[workflow] +
-              " · " +
-              generationLabel +
-              " 生成"
-            }
+            aria-describedby="generate-hint"
             disabled={!!busy || tempo.processing || !!tempo.error}
             onClick={run}
           >
-            {busy ? <LoaderCircle className="spin" /> : <GenerateIcon />}
+            {busy && <LoaderCircle className="spin" />}
             {busy || (general ? "生成" : "生成 · " + workflowNames[workflow])}
           </button>
         </footer>
       </aside>
-
       <section className="space">
         <header>
           <input
@@ -2175,38 +2108,34 @@ export default function Studio() {
               void addFiles(files);
             }}
           />
+          <span hidden id="upload-hint">
+            上传至「{targetName}」{destination?.shared ? "（公开）" : ""} ·
+            支持多选
+          </span>
           <button
             type="button"
-            className="glass libraryUpload"
+            className="libraryUpload"
             aria-label="上传素材"
-            title={
-              "上传至「" +
-              targetName +
-              "」" +
-              (destination?.shared ? "（公开）" : "") +
-              " · 支持多选"
-            }
+            aria-describedby="upload-hint"
             disabled={!!uploading}
             onClick={() =>
               name ? libraryInput.current?.click() : open("login")
             }
           >
-            {uploading ? <LoaderCircle className="spin" /> : <Upload />}
+            {uploading && <LoaderCircle className="spin" />}
             {uploading || "上传素材"}
           </button>
           <span
             className="expire"
             title="生成视频从完成时起，手动上传的文件从上传时起，生成用的素材从提交时起，均保留 7 天"
           >
-            <Clock3 />
             文件保留 7 天
           </span>
           <button
-            className="glass identity"
+            className="identity"
             disabled={!!busy || !!uploading}
             onClick={() => open(name ? "logout" : "login")}
           >
-            {name ? <LogOut /> : <UserRound />}
             {name ? "退出登录" : "姓名登录"}
           </button>
         </header>
@@ -2215,7 +2144,7 @@ export default function Studio() {
             <button
               title={hidden ? "打开文件夹" : "收起文件夹"}
               aria-label="切换文件夹栏"
-              className="glass collapse"
+              className="collapse"
               onClick={() => hide(!hidden)}
             >
               <FolderOpen />
@@ -2230,15 +2159,15 @@ export default function Studio() {
                 } as CSSProperties
               }
             >
-              <span className="glass lens" aria-hidden="true" />
-              {filters.map(([key, label, Icon]) => (
+              <span className="lens" aria-hidden="true" />
+              {filters.map(([key, label]) => (
                 <button
                   key={key}
                   aria-label={label + "筛选"}
                   aria-pressed={filter === key}
                   onClick={() => show(key)}
                 >
-                  {key === "all" ? "全部" : <Icon />}
+                  {label}
                 </button>
               ))}
             </div>
@@ -2291,7 +2220,6 @@ export default function Studio() {
             <nav>
               <div className="add">
                 <button onClick={() => open(name ? "create" : "login")}>
-                  <Plus />
                   添加文件夹
                 </button>
                 <button
@@ -2376,10 +2304,15 @@ export default function Studio() {
                 className="restoreDemo"
                 onClick={() => saveDemo({ ...demoBoard, hidden: [] })}
               >
-                <RefreshCw />
                 恢复已删除的示例
               </button>
             )}
+            <span hidden id="edit-task-hint">
+              将这次生成的素材和参数载入左侧
+            </span>
+            <span hidden id="edit-asset-hint">
+              将素材载入左侧
+            </span>
             {offline && <p role="alert">同步延迟，正在重试</p>}
             {visible.length ? (
               <div
@@ -2645,7 +2578,6 @@ export default function Studio() {
                     disabled={!!busy}
                     onClick={() => void reedit(asset)}
                   >
-                    <Pencil />
                     {busy === "正在读取生成参数" ? busy : "重新编辑"}
                   </button>
                 )}
@@ -2657,16 +2589,18 @@ export default function Studio() {
                       open("cancel", undefined, { ...asset, job: current })
                     }
                   >
-                    <CircleStop />
                     取消生成
                   </button>
                 )}
+                <button
+                  type="button"
+                  aria-pressed={pinned.has(asset.id)}
+                  onClick={() => pinItem(asset.id)}
+                >
+                  {pinned.has(asset.id) ? "取消置顶" : "置顶"}
+                </button>
                 {!!current?.mine && (
-                  <button
-                    className="glass"
-                    onClick={() => open("move", undefined, asset)}
-                  >
-                    <FolderInput />
+                  <button onClick={() => open("move", undefined, asset)}>
                     移动
                   </button>
                 )}
@@ -2677,16 +2611,14 @@ export default function Studio() {
                     open("deleteAsset", undefined, { ...asset, job: current })
                   }
                 >
-                  <Trash2 />
                   删除
                 </button>
                 {current && !unavailable && (
                   <a
                     download
-                    className="glass detailDownload"
+                    className="detailDownload"
                     href={asset.src.replace("&preview=1", "")}
                   >
-                    <Download />
                     下载
                   </a>
                 )}
@@ -2834,11 +2766,7 @@ export default function Studio() {
                 </p>
               )}
               <div className="row">
-                <button
-                  className="glass"
-                  type="button"
-                  onClick={() => dialog.current?.close()}
-                >
+                <button type="button" onClick={() => dialog.current?.close()}>
                   {mode === "cancel" ? "返回" : "取消"}
                 </button>
                 <button
