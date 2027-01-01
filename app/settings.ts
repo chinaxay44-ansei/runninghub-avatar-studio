@@ -1,5 +1,3 @@
-export const promptDefault =
-  "保持与 <图片 1> 完全一致的构图和景别，没有任何剪辑、变焦或镜头移动，图中的博主在进行口播讲解，镜头全程固定不动，不切镜，一镜到底，One-take shot";
 export const generationModel = "plus";
 export const generationLabel = "Plus · 48G";
 type StoredModel = "default" | "plus" | "ultra";
@@ -9,19 +7,8 @@ export const workflowNames = {
   sensenova: "商汤版",
 } as const;
 export type Workflow = keyof typeof workflowNames;
-// The board stores the ratio. RunningHub expects the entire option string.
-export const aspectRatios = {
-  "9:16": "9:16 (Portrait Widescreen)",
-  "16:9": "16:9 (Widescreen)",
-  "1:1": "1:1 (Square)",
-  "3:4": "3:4 (Portrait Standard)",
-  "4:3": "4:3 (Standard)",
-  "2:3": "2:3 (Portrait Photo)",
-  "3:2": "3:2 (Photo)",
-  "21:9": "21:9 (Ultrawide)",
-} as const;
-export type AspectRatio = keyof typeof aspectRatios;
-export const defaultAspectRatio: AspectRatio = "9:16";
+// New SenseNova jobs use the workflow default. Older jobs retain their recorded ratio.
+export const senseNovaRatio = "9:16";
 export const types = {
   image: ["jpg", "jpeg", "png", "webp"],
   audio: ["mp3", "wav", "m4a"],
@@ -132,7 +119,7 @@ export type Job = {
   videoDeleted: number;
   model: StoredModel | "upload";
   workflow: Workflow | null;
-  aspectRatio: AspectRatio | null;
+  aspectRatio: string | null;
 };
 export type BoardLayout = { order: string[]; pins: string[] };
 export type InputFile = { id: string; title: string };
@@ -141,7 +128,7 @@ export type Recipe = {
   audio: InputFile | null;
   model: StoredModel;
   workflow: Workflow;
-  aspectRatio: AspectRatio | null;
+  aspectRatio: string | null;
   prompt: string | null;
   fast: boolean;
 };

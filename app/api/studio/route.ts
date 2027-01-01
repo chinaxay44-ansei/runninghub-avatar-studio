@@ -34,10 +34,8 @@ import {
   uploadRequirement,
   validHeader,
   generationModel,
-  aspectRatios,
-  defaultAspectRatio,
+  senseNovaRatio,
   types,
-  type AspectRatio,
   type Kind,
   type Job,
   type Workflow,
@@ -57,8 +55,13 @@ const apps: Record<Workflow, { id: string; image: string; audio: string }> = {
 function isWorkflow(value: unknown): value is Workflow {
   return typeof value === "string" && Object.hasOwn(apps, value);
 }
-function isAspectRatio(value: unknown): value is AspectRatio {
-  return typeof value === "string" && Object.hasOwn(aspectRatios, value);
+// Old tabs and saved recipes can include the previous, prefilled template.
+// Only the extra directions belong in the new user-controlled node.
+const legacyPrompt =
+  "保持与 <图片 1> 完全一致的构图和景别，没有任何剪辑、变焦或镜头移动，图中的博主在进行口播讲解，镜头全程固定不动，不切镜，一镜到底，One-take shot";
+function userPrompt(value: unknown) {
+  const text = str(value);
+  return text.replace(legacyPrompt, "").trim();
 }
 type Runtime = {
   DB: D1Database;
@@ -946,7 +949,8 @@ async function route(r: Request) {
         model: job.model,
         workflow,
         aspectRatio: job.aspectRatio,
-        prompt: workflow === "general" ? (recipe?.prompt ?? null) : null,
+        prompt:
+          workflow === "general" && recipe ? userPrompt(recipe.prompt) : null,
         fast: !!recipe?.fast,
       },
     });
@@ -1176,22 +1180,15 @@ async function route(r: Request) {
     const workflow = b.workflow === undefined ? "general" : b.workflow;
     if (!isWorkflow(workflow)) throw new Problem("请选择有效的数字人工作流");
     const app = apps[workflow];
-    let aspectRatio: AspectRatio | null = null;
-    if (workflow === "sensenova") {
-      const ratio =
-        b.aspectRatio === undefined ? defaultAspectRatio : b.aspectRatio;
-      if (!isAspectRatio(ratio))
-        throw new Problem("请选择商汤版支持的画面比例");
-      aspectRatio = ratio;
-    }
+    // Ratio is historical display metadata only. Never forward old client choices.
+    const aspectRatio = workflow === "sensenova" ? senseNovaRatio : null;
     const id = str(b.id),
-      prompt = workflow === "general" ? str(b.prompt) : "",
+      prompt = workflow === "general" ? userPrompt(b.prompt) : "",
       // Older tabs may still send a previous instance selection.
       model = generationModel,
       title = fileStamp(now);
     if (!/^[a-f0-9-]{36}$/.test(id)) throw new Problem("请检查素材和任务名称");
-    if (workflow === "general" && (!prompt || prompt.length > 2000))
-      throw new Problem("通用版需要 1–2000 字的提示词");
+    if (prompt.length > 2000) throw new Problem("提示词不能超过 2000 字");
     if (!runtime.RUNNINGHUB_API_KEY) throw new Problem("尚未配置生成服务", 503);
     const origin = configuredOrigin();
     const ticket = (kind: Kind | "original") =>
@@ -1277,17 +1274,11 @@ async function route(r: Request) {
         { nodeId: app.image, fieldName: "image", fieldValue: image },
         { nodeId: app.audio, fieldName: "audio", fieldValue: audio },
       ];
-      if (workflow === "general")
+      if (prompt)
         nodeInfoList.push({
-          nodeId: "105",
+          nodeId: "107",
           fieldName: "text",
           fieldValue: prompt,
-        });
-      if (aspectRatio)
-        nodeInfoList.push({
-          nodeId: "11",
-          fieldName: "aspect_ratio",
-          fieldValue: aspectRatios[aspectRatio],
         });
       const payload = {
         nodeInfoList,

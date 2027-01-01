@@ -14,7 +14,7 @@ import {
   Globe2,
   LockKeyhole,
   ChevronRight,
-  ChevronDown,
+  Download,
   UserRound,
   LogOut,
   X,
@@ -72,9 +72,7 @@ import {
   sharedCleanup,
   workflowNames,
   type Workflow,
-  aspectRatios,
-  defaultAspectRatio,
-  type AspectRatio,
+  senseNovaRatio,
   uploadRequirement,
   validHeader,
   libraryTypes,
@@ -82,7 +80,6 @@ import {
   fileLimit,
   fileHint,
   types,
-  promptDefault,
   active,
   missingReceipt,
   boardKinds,
@@ -539,50 +536,8 @@ const workflowOptions = Object.keys(workflowNames) as Workflow[];
 const workflowHints = {
   general: "可用提示词调整动作",
   quick: "只用照片和音频生成，建议使用半身近景",
-  sensenova: "商汤 Sensenova Realita，可选择画面比例",
+  sensenova: "商汤 Sensenova Realita，默认竖屏 " + senseNovaRatio,
 };
-
-function ratioLabel(ratio: AspectRatio) {
-  const [w, h] = ratio.split(":").map(Number);
-  const label =
-    w === h ? "方形" : w < h ? "竖屏" : ratio === "21:9" ? "超宽屏" : "横屏";
-  return ratio + " · " + label;
-}
-
-function RatioPicker({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: AspectRatio;
-  onChange: (ratio: AspectRatio) => void;
-  disabled: boolean;
-}) {
-  const [w, h] = value.split(":").map(Number);
-  const scale = 16 / Math.max(w, h);
-  return (
-    <label className="ratioSetting">
-      画面比例
-      <span aria-hidden="true">
-        <i style={{ width: w * scale, height: h * scale }} />
-        {ratioLabel(value)}
-        <ChevronDown />
-      </span>
-      <select
-        aria-label="画面比例"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value as AspectRatio)}
-      >
-        {(Object.keys(aspectRatios) as AspectRatio[]).map((ratio) => (
-          <option key={ratio} value={ratio}>
-            {ratioLabel(ratio)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 function GenerationSettings({ job }: { job: Job }) {
   const [saved, setSaved] = useState<Recipe>();
@@ -662,6 +617,7 @@ type TileProps = {
   open: (size?: MediaInfo) => void;
   reedit: () => void;
   rename: () => void;
+  videoExport: ReturnType<typeof useVideoExport>;
   locked: boolean;
   remove: () => void;
   cancel: () => void;
@@ -710,6 +666,7 @@ function Tile({
   open,
   reedit,
   rename,
+  videoExport,
   locked,
   remove,
   cancel,
@@ -872,6 +829,20 @@ function Tile({
         </span>
       </button>
       <div className="tileTools">
+        {video &&
+          j &&
+          j.model !== "upload" &&
+          !waiting &&
+          (j.archived || !a.linkExpired) && (
+            <button
+              type="button"
+              aria-label={"无损下载 " + a.title}
+              disabled={videoExport.busy}
+              onClick={() => videoExport.save(a.src, a.title)}
+            >
+              <Download aria-hidden="true" />
+            </button>
+          )}
         <button type="button" aria-label={"重命名 " + a.title} onClick={rename}>
           <Pencil aria-hidden="true" />
         </button>
@@ -983,8 +954,7 @@ export default function Studio() {
     [audio, sound] = useState<File>(),
     [fileIssue, setFileIssue] = useState<{ kind: Kind; message: string }>(),
     [workflow, setWorkflow] = useState<Workflow>("general"),
-    [aspectRatio, setAspectRatio] = useState<AspectRatio>(defaultAspectRatio),
-    [prompt, edit] = useState(promptDefault);
+    [prompt, edit] = useState("");
   const [mode, modal] = useState<Mode>("login"),
     [entry, type] = useState(""),
     [target, focus] = useState<FolderRow>(),
@@ -1076,9 +1046,8 @@ export default function Studio() {
     picture(undefined);
     sound(undefined);
     speed(false);
-    edit(promptDefault);
+    edit("");
     setWorkflow("general");
-    setAspectRatio(defaultAspectRatio);
     tell("");
   };
   function reveal(id: string) {
@@ -1630,9 +1599,7 @@ export default function Studio() {
       sound(voice);
       const version = recipe.workflow ?? "general";
       setWorkflow(version);
-      if (version === "general") edit(recipe.prompt ?? promptDefault);
-      if (version === "sensenova")
-        setAspectRatio(recipe.aspectRatio ?? defaultAspectRatio);
+      if (version === "general") edit(recipe.prompt ?? "");
       speed(recipe.fast);
       if (
         selected === "*" &&
@@ -1648,10 +1615,8 @@ export default function Studio() {
       const notes = [];
       if (job.status === "UNKNOWN")
         notes.push("上次提交尚未确认，请先查看 RunningHub 账单，避免重复扣费");
-      if (version === "general" && !recipe.prompt)
-        notes.push(
-          "旧任务未记录提示词和变速设置，已使用默认提示词及保存时的音频",
-        );
+      if (version === "general" && recipe.prompt === null)
+        notes.push("旧任务没有记录提示词和变速设置，已载入保存时的音频");
       if (missing) notes.push(missing + "未能载入，请重新选择");
       tell(
         notes.length
@@ -1725,10 +1690,8 @@ export default function Studio() {
     if (!name) return open("login");
     if (tempo.error || tempo.processing)
       return tell(tempo.error || "正在变速，请稍候");
-    if (!img || !audio || !tempo.file || (general && !prompt.trim()))
-      return tell(
-        !img ? "请上传数字人照片" : !audio ? "请导入口播音频" : "请填写提示词",
-      );
+    if (!img || !audio || !tempo.file)
+      return tell(!img ? "请上传数字人照片" : "请导入口播音频");
     if (loading && selected !== "*" && selected && !demoMode && !destination)
       return tell("正在加载文件夹，请稍后再试");
     const dest = destination?.id || "",
@@ -1780,8 +1743,7 @@ export default function Studio() {
         original: original?.id,
         fast: speedUpAudio,
         workflow,
-        prompt: general ? prompt : undefined,
-        aspectRatio: senseNova ? aspectRatio : undefined,
+        prompt: general && prompt.trim() ? prompt.trim() : undefined,
         folder: dest,
       });
       // Reuse unchanged local Files on the next submission. Never tag the
@@ -2026,6 +1988,9 @@ export default function Studio() {
             {workflow === "quick" && (
               <span className="quickHint">建议半身或更近的构图</span>
             )}
+            {senseNova && (
+              <span className="quickHint">竖屏 {senseNovaRatio}</span>
+            )}
             {img && (
               <button disabled={!!busy} onClick={() => picture(undefined)}>
                 移除
@@ -2084,13 +2049,6 @@ export default function Studio() {
             )}
           </div>
           {inputProblem("image")}
-          {senseNova && (
-            <RatioPicker
-              value={aspectRatio}
-              onChange={setAspectRatio}
-              disabled={!!busy}
-            />
-          )}
           <div className="audioHead">
             <h3>口播音频</h3>
             <button
@@ -2168,15 +2126,20 @@ export default function Studio() {
               更多设置
             </summary>
             <h3>
-              <label htmlFor="prompt">
-                提示词（此为全参模型可添加动作，一般不用动，我已写的不要删）
-              </label>
-              <button onClick={() => edit(promptDefault)} disabled={!!busy}>
-                恢复默认
-              </button>
+              <label htmlFor="prompt">补充提示词（选填）</label>
+              {prompt && (
+                <button
+                  type="button"
+                  onClick={() => edit("")}
+                  disabled={!!busy}
+                >
+                  清空
+                </button>
+              )}
             </h3>
             <textarea
               id="prompt"
+              placeholder="可补充人物动作或表情，留空使用工作流默认提示词"
               maxLength={2000}
               disabled={!!busy}
               value={prompt}
@@ -2512,6 +2475,7 @@ export default function Studio() {
                     open={(size) => open("asset", undefined, a, size)}
                     reedit={() => void reedit(a)}
                     rename={() => startRename(a)}
+                    videoExport={videoExport}
                     locked={!!busy}
                     remove={() => open("deleteAsset", undefined, a)}
                     cancel={() => open("cancel", undefined, a)}

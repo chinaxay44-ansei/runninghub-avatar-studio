@@ -10,7 +10,7 @@
 
 三个工作流的成片默认使用同一套 HSL 调色。红色、橙色明亮度各加 1 个百分点，黄色色相减 1°、明亮度加 3 个百分点、饱和度减 1 个百分点。手动上传的素材保持原样。
 
-站内预览实时调色。点击「无损下载」后，浏览器用同一张颜色查找表导出 RGB 无损 H.264 MP4，复制原音轨。请留出磁盘空间并保持网页打开。此编码需要支持 High 4:4:4 Predictive 的播放器。导出组件使用本地托管的 [ffmpeg.wasm](public/video-licenses.txt)。用 `node test-grade.mjs` 可验证色值、逐帧像素、时间和音频。
+站内预览实时调色。鼠标悬停在成片上，点击下载图标即可导出，也可在详情页点击「无损下载」。浏览器用同一张颜色查找表导出 RGB 无损 H.264 MP4，复制原音轨。请留出磁盘空间并保持网页打开。此编码需要支持 High 4:4:4 Predictive 的播放器。导出组件使用本地托管的 [ffmpeg.wasm](public/video-licenses.txt)。用 `node test-grade.mjs` 可验证色值、逐帧像素、时间和音频。
 
 ## 本地试用
 
@@ -41,7 +41,7 @@ npm run dev -- --host 127.0.0.1
 
 服务端使用 Cloudflare Workers，需绑定 D1 数据库 `DB` 和 R2 存储桶 `BUCKET`，并按顺序应用 `drizzle/` 中的迁移。`wrangler.local.json` 仅供本地初始化。使用 Sites 部署时，将项目关联到自己的站点，再设置上述绑定和变量。切换域名时注意保留未完成任务的回调通路。
 
-工作流 ID 和输入节点映射位于 [app/api/studio/route.ts](app/api/studio/route.ts)。使用自定义工作流时，同步检查图片、音频、提示词和画面比例节点。
+工作流 ID 和输入节点映射位于 [app/api/studio/route.ts](app/api/studio/route.ts)。通用版只把用户填写的补充提示词发给 `107.text`，留空时由工作流采用默认提示词。商汤版默认使用 9:16，和快速版一样只接收图片与音频。
 
 ## 检查
 

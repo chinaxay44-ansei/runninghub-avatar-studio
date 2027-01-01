@@ -126,16 +126,7 @@ const queries = [];
 const cancelCalls = [];
 let nextCancel;
 let lookupCount = 0;
-const senseRatios = {
-  "1:1": "1:1 (Square)",
-  "2:3": "2:3 (Portrait Photo)",
-  "3:2": "3:2 (Photo)",
-  "3:4": "3:4 (Portrait Standard)",
-  "4:3": "4:3 (Standard)",
-  "9:16": "9:16 (Portrait Widescreen)",
-  "16:9": "16:9 (Widescreen)",
-  "21:9": "21:9 (Ultrawide)",
-};
+let expectedGeneralPrompt = "口播";
 let rejectNext = false;
 let tasks = 0,
   sentFiles = 0;
@@ -217,12 +208,9 @@ async function mock(url, opts) {
   );
   assert.ok(!("retainSeconds" in input));
   if (senseNova) {
-    const expected = input.nodeInfoList[2].fieldValue;
-    assert.ok(Object.values(senseRatios).includes(expected));
     assert.deepEqual(input.nodeInfoList, [
       { nodeId: "2", fieldName: "image", fieldValue: "openapi/test.png" },
       { nodeId: "4", fieldName: "audio", fieldValue: "openapi/test.wav" },
-      { nodeId: "11", fieldName: "aspect_ratio", fieldValue: expected },
     ]);
   } else
     assert.deepEqual(
@@ -230,7 +218,9 @@ async function mock(url, opts) {
       [
         ["36", "image", "openapi/test.png"],
         ["34", "audio", "openapi/test.wav"],
-        ...(quick ? [] : [["105", "text", "口播"]]),
+        ...(quick || !expectedGeneralPrompt
+          ? []
+          : [["107", "text", expectedGeneralPrompt]]),
       ],
     );
   assert.equal(input.usePersonalQueue, false);
@@ -952,7 +942,12 @@ for (const workflow of [
 ]) {
   await call("run", { ...quickBody, workflow, prompt: "口播" }, b, 400);
 }
-await call("run", { ...quickBody, workflow: "general" }, b, 400);
+await call(
+  "run",
+  { ...quickBody, workflow: "general", prompt: "字".repeat(2001) },
+  b,
+  400,
+);
 assert.equal(tasks, beforeQuick);
 await call("run", quickBody, b);
 await call("run", quickBody, b);
@@ -1032,12 +1027,50 @@ await call(
   b,
 );
 assert.equal(posted.at(-1).quick, false);
-assert.equal(posted.at(-1).input.nodeInfoList[2].nodeId, "105");
+assert.deepEqual(posted.at(-1).input.nodeInfoList[2], {
+  nodeId: "107",
+  fieldName: "text",
+  fieldValue: "口播",
+});
+const legacyTemplate =
+  "保持与 <图片 1> 完全一致的构图和景别，没有任何剪辑、变焦或镜头移动，图中的博主在进行口播讲解，镜头全程固定不动，不切镜，一镜到底，One-take shot";
+for (const [prompt, extra] of [
+  [undefined, ""],
+  ["  ", ""],
+  [legacyTemplate, ""],
+  [legacyTemplate + "\n微笑", "微笑"],
+  ["  轻轻点头  ", "轻轻点头"],
+]) {
+  sqlite.exec("SAVEPOINT prompt_check");
+  const id = crypto.randomUUID();
+  expectedGeneralPrompt = extra;
+  const checkpoint = posted.length;
+  await call("run", { ...quickBody, workflow: "general", id, prompt }, b);
+  assert.equal(posted.length, checkpoint + 1);
+  const sent = posted.at(-1).input.nodeInfoList;
+  assert.equal(sent.length, extra ? 3 : 2);
+  assert.ok(!JSON.stringify(sent).includes(legacyTemplate));
+  if (extra)
+    assert.deepEqual(sent[2], {
+      nodeId: "107",
+      fieldName: "text",
+      fieldValue: extra,
+    });
+  assert.equal((await recipeOf(id, b)).prompt, extra);
+  sqlite
+    .prepare("UPDATE recipes SET prompt=? WHERE id=?")
+    .run(legacyTemplate + "\n" + extra, id);
+  assert.equal((await recipeOf(id, b)).prompt, extra);
+  sqlite.exec("ROLLBACK TO prompt_check; RELEASE prompt_check");
+}
+expectedGeneralPrompt = "口播";
+console.log(
+  "PASS optional 107.text, no default override, re-edit and old tab compatibility",
+);
 console.log(
   "PASS quick and general app routing, speed independence, forced 48G, secure validation, re-edit, shared viewing, callback and deduplication",
 );
-// Compare every option to the provider's documented enum. Use a separate
-// member so the tests use the same per-user rate limits as the studio.
+// The workflow owns 9:16. Older clients can still send obsolete ratio fields.
 const c = (await call("login", { name: "测试丙" })).cookie;
 const senseBody = {
   ...quickBody,
@@ -1048,32 +1081,11 @@ const senseBody = {
 };
 const senseBefore = tasks;
 const inputsBefore = files.size;
-for (const aspectRatio of [
-  "",
-  "3:5",
-  "1:1 (Square)",
-  "__proto__",
-  "constructor",
-  1,
-  null,
-  ["9:16"],
-  {},
-]) {
-  await call("run", { ...senseBody, aspectRatio }, c, 400);
-}
-assert.equal(tasks, senseBefore);
-assert.equal(
-  sqlite.prepare("SELECT id FROM jobs WHERE id=?").get(senseBody.id),
-  undefined,
-);
 await call("run", senseBody, c);
 await call("run", { ...senseBody, aspectRatio: "1:1" }, c);
 assert.equal(tasks, senseBefore + 1);
 assert.equal(posted.at(-1).senseNova, true);
-assert.equal(
-  posted.at(-1).input.nodeInfoList[2].fieldValue,
-  senseRatios["9:16"],
-);
+assert.equal(posted.at(-1).input.nodeInfoList.length, 2);
 const senseRecipe = {
   ...quickRecipe,
   workflow: "sensenova",
@@ -1081,7 +1093,17 @@ const senseRecipe = {
 };
 assert.deepEqual(await recipeOf(senseBody.id, b), senseRecipe);
 const sourceVoice = (await call("original", { id: voiceAsset }, c)).id;
-for (const [aspectRatio, expected] of Object.entries(senseRatios)) {
+const legacyRatios = [
+  "16:9",
+  "1:1",
+  "3:4",
+  "21:9",
+  "not-a-ratio",
+  null,
+  ["9:16"],
+  {},
+];
+for (const aspectRatio of legacyRatios) {
   const fast = aspectRatio === "16:9";
   const model = fast ? "ultra" : aspectRatio === "1:1" ? "default" : "plus";
   const id = crypto.randomUUID();
@@ -1101,7 +1123,7 @@ for (const [aspectRatio, expected] of Object.entries(senseRatios)) {
   );
   const sent = posted.at(-1);
   assert.ok(sent.senseNova);
-  assert.equal(sent.input.nodeInfoList[2].fieldValue, expected);
+  assert.equal(sent.input.nodeInfoList.length, 2);
   assert.equal(sent.input.instanceType, "plus");
   assert.ok(!JSON.stringify(sent.input).includes("草稿"));
   assert.equal(
@@ -1110,18 +1132,17 @@ for (const [aspectRatio, expected] of Object.entries(senseRatios)) {
   );
   const activeJob = (await call("list", {}, c)).jobs.find((j) => j.id === id);
   assert.equal(activeJob.workflow, "sensenova");
-  assert.equal(activeJob.aspectRatio, aspectRatio);
+  assert.equal(activeJob.aspectRatio, "9:16");
   assert.equal(activeJob.status, "RUNNING");
   assert.deepEqual(boardKinds(activeJob, Date.now()), ["video"]);
   if (fast) await call("recipe", { id }, a, 404);
   assert.deepEqual(await recipeOf(id, fast ? c : a), {
     ...senseRecipe,
-    aspectRatio,
     model: "plus",
     fast,
   });
 }
-assert.equal(tasks, senseBefore + 9);
+assert.equal(tasks, senseBefore + 1 + legacyRatios.length);
 assert.equal(files.size, inputsBefore);
 const senseToken = sqlite
   .prepare("SELECT callback FROM jobs WHERE id=?")
@@ -1149,7 +1170,7 @@ assert.equal(senseDone.coverId, imported);
 assert.deepEqual(await recipeOf(senseDone.id, a), senseRecipe);
 assert.equal(await (await readPart(senseDone.id, "video")).text(), "video");
 console.log(
-  "PASS SenseNova app, exact image/audio/ratio nodes, 8 ratios, default, invalid options, callback, speed, sharing and re-edit",
+  "PASS SenseNova image/audio only, ignore obsolete ratios, 9:16 metadata, callback, speed, sharing and re-edit",
 );
 const keepOriginal = await POST(
   new Request("https://example.com/api/studio?op=original&ext=wav", {
