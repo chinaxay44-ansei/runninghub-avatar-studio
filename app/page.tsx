@@ -2804,12 +2804,6 @@ export default function Studio() {
           <>
             {dialogHead}
             <form onSubmit={handle}>
-              {mode === "login" && (
-                <p>
-                  此浏览器会保持登录，连续 30
-                  天未使用需重新登录。共用电脑用完请退出。
-                </p>
-              )}
               {mode === "logout" && (
                 <p>确定退出「{name}」的工作空间？未提交的素材将被清空。</p>
               )}
