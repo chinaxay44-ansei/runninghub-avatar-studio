@@ -6,6 +6,49 @@ export const gradeFilter =
   "scale=flags=bicubic+full_chroma_int+accurate_rnd,format=gbrp16le," +
   "lut3d=file=/studio.cube:interp=trilinear,format=rgb24";
 
+// Prefer the video track's measured rate. If absent, estimate it from
+// file size minus copied audio. Limit the burst allowance on short clips.
+export function videoBudget({ streams, format }) {
+  const video = streams.find((s) => s.codec_type === "video");
+  const duration = Number(video?.duration) || Number(format?.duration);
+  const audioRate = streams
+    .filter((s) => s.codec_type === "audio")
+    .reduce((sum, s) => sum + (Number(s.bit_rate) || 0), 0);
+  const total = (Number(format?.size) * 8) / duration || Number(format?.bit_rate);
+  const rate = Number(video?.bit_rate) || total - audioRate;
+  if (!video || !Number.isFinite(rate) || rate <= 0)
+    throw Error("Missing video bitrate");
+  const maxRate = Math.round(Math.min(rate, total || rate));
+  const burstSeconds = duration > 0 ? Math.min(2, duration * 0.1) : 1;
+  const buffer = Math.round(maxRate * burstSeconds);
+  return {
+    maxRate,
+    buffer,
+    format: video.width % 2 || video.height % 2 ? "yuv444p" : "yuv420p",
+  };
+}
+
+function probe(core, input) {
+  const path = "/video-info.json";
+  // In ffmpeg.wasm ffprobe may return -1 even on success. Read and
+  // validate the output itself, then reset before the actual encode.
+  core.ffprobe(
+    "-v",
+    "error",
+    "-show_entries",
+    "stream=codec_type,width,height,bit_rate,duration:format=size,duration,bit_rate",
+    "-of",
+    "json",
+    "-o",
+    path,
+    input,
+  );
+  core.reset();
+  const json = core.FS.readFile(path, { encoding: "utf8" });
+  core.FS.unlink(path);
+  return videoBudget(JSON.parse(json));
+}
+
 // MP4 may seek back to fix its mdat length at the end. Keep the first block
 // writable and spill complete blocks into browser-managed Blobs rather than
 // growing a second, potentially multi-GB, file in the Wasm heap.
@@ -43,6 +86,7 @@ function outputFile(fs, path) {
 }
 
 export function encode(core, input, progress) {
+  const { maxRate, buffer, format } = probe(core, input);
   const fs = core.FS;
   const output = outputFile(fs, "/graded.mp4");
   fs.writeFile("/studio.cube", exportLut());
@@ -54,8 +98,8 @@ export function encode(core, input, progress) {
       progress(percent);
     }
   });
-  // QP 0 in RGB is lossless with no chroma resampling after the grade.
-  // Do not assume an input frame rate, resize frames or re-encode the audio.
+  // Capped CRF keeps simple frames small and limits busy frames to the
+  // input budget. Keep the frame size, timestamps and original audio.
   const code = core.exec(
     "-hide_banner",
     "-loglevel",
@@ -70,19 +114,25 @@ export function encode(core, input, progress) {
     "-vsync",
     "0",
     "-vf",
-    gradeFilter,
+    gradeFilter +
+      ",scale=out_color_matrix=bt709:flags=bicubic+accurate_rnd,format=" +
+      format,
     "-c:v",
-    "libx264rgb",
+    "libx264",
     "-preset",
-    "ultrafast",
-    "-qp",
-    "0",
+    "veryfast",
+    "-crf",
+    "15",
+    "-maxrate",
+    String(maxRate),
+    "-bufsize",
+    String(buffer),
     "-threads",
     "1",
     "-colorspace",
-    "rgb",
+    "bt709",
     "-color_range",
-    "pc",
+    "tv",
     "-c:a",
     "copy",
     "/graded.mp4",

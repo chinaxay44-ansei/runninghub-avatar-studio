@@ -836,7 +836,7 @@ function Tile({
           (j.archived || !a.linkExpired) && (
             <button
               type="button"
-              aria-label={"无损下载 " + a.title}
+              aria-label={"下载调色视频 " + a.title}
               disabled={videoExport.busy}
               onClick={() => videoExport.save(a.src, a.title)}
             >
@@ -2783,7 +2783,7 @@ export default function Studio() {
                     disabled={videoExport.busy}
                     onClick={() => videoExport.save(asset.src, current.title)}
                   >
-                    无损下载
+                    下载
                   </button>
                 ) : (
                   current &&

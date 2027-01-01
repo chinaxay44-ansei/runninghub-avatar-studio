@@ -22,7 +22,7 @@ self.onmessage = async ({ data: { src } }) => {
     if (!source.ok) throw Error();
     const blob = await source.blob();
     if (!blob.size) throw Error();
-    error = "无损导出失败，请确认磁盘空间充足后使用新版 Chrome 或 Edge 重试";
+    error = "视频导出失败，请确认磁盘空间充足后使用新版 Chrome 或 Edge 重试";
     const fs = core.FS;
     fs.mkdir("/media");
     fs.mount(

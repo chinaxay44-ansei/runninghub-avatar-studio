@@ -22,7 +22,7 @@ export function useVideoExport(user: string) {
     if (worker.current || !user) return;
     const name = title.replace(/\.mp4$/i, "") + ".mp4";
     set({ name });
-    function fail(error = "无法启动无损导出，请刷新页面后重试") {
+    function fail(error = "无法启动视频导出，请刷新页面后重试") {
       cancel();
       set({ name, error });
     }
@@ -58,7 +58,7 @@ export function useVideoExport(user: string) {
         {state.error ??
           (state.percent === undefined
             ? "正在读取视频…"
-            : "正在无损导出 " + state.percent + "%")}
+            : "正在导出调色视频 " + state.percent + "%")}
       </div>
       <button type="button" onClick={cancel}>
         {state.error ? "关闭" : "取消导出"}

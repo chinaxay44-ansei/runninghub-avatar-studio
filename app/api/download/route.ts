@@ -48,7 +48,7 @@ export async function GET(r: Request) {
     row.model !== "upload" &&
     r.headers.get("sec-fetch-mode") === "navigate"
   )
-    return new Response("请在工作台预览或无损下载调色后的视频", {
+    return new Response("请在工作台预览或下载调色后的视频", {
       status: 403,
       headers: {
         "cache-control": "private, no-store",

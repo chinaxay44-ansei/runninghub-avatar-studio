@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { gradeRGB, gradeTable, edge } from "./app/color-grade.mjs";
-import { encode, gradeFilter } from "./app/video-export.mjs";
+import { encode, gradeFilter, videoBudget } from "./app/video-export.mjs";
 
 const match = (actual, expected) =>
   actual.forEach((n, i) => assert.ok(Math.abs(n - expected[i]) < 1e-6));
@@ -23,6 +23,26 @@ const lut = gradeTable();
 assert.equal(lut.length, edge ** 3 * 3);
 assert.ok(lut.every((x) => x >= 0 && x <= 1));
 console.log("PASS HSL anchors, neutral and cool tones");
+
+// A 90 MB clip, including its audio, should budget about 90 MB for export.
+const track = { codec_type: "video", width: 720, height: 1280 };
+const budget = videoBudget({
+  streams: [track, { codec_type: "audio", bit_rate: "128000" }],
+  format: { size: "90000000", duration: "120" },
+});
+assert.deepEqual(budget, {
+  maxRate: 5872000,
+  buffer: 11744000,
+  format: "yuv420p",
+});
+assert.deepEqual(
+  videoBudget({
+    streams: [{ ...track, width: 721, bit_rate: "900000", duration: "8" }],
+  }),
+  { maxRate: 900000, buffer: 720000, format: "yuv444p" },
+);
+assert.throws(() => videoBudget({ streams: [track] }), /bitrate/);
+console.log("PASS budget with copied audio, short clips and missing track rate");
 
 // Exercise the actual browser encoder on a synthetic sequence with B-frames,
 // fractional frame rate, warm reference patches and a copy-only audio track.
@@ -59,6 +79,9 @@ const progress = [];
 core.reset();
 const result = encode(core, "/original.mp4", (p) => progress.push(p));
 assert.equal(result.type, "video/mp4");
+assert.ok(progress.length > 0 && progress.at(-1) <= 99);
+assert.ok(result.size < read("/original.mp4").length * 1.15);
+console.log("PASS graded size", result.size, "source", read("/original.mp4").length);
 fs.writeFile("/out.mp4", new Uint8Array(await result.arrayBuffer()));
 const rgb = (source, path, apply = false) => {
   run(
@@ -69,7 +92,9 @@ const rgb = (source, path, apply = false) => {
     "-vsync",
     "0",
     "-vf",
-    apply ? gradeFilter : "format=rgb24",
+    apply
+      ? gradeFilter
+      : "scale=flags=bicubic+full_chroma_int+accurate_rnd,format=rgb24",
     "-f",
     "rawvideo",
     path,
@@ -92,14 +117,22 @@ for (const [x, original, lift] of [
     Math.abs(light(pixel) - light(original) - lift) < 0.5,
     "Unexpected patch " + pixel,
   );
+  const corrected = ref.subarray(at, at + 3);
   const expected = gradeRGB(...original.map((n) => n / 255));
   assert.ok(
-    pixel.every((n, i) => Math.abs(n - expected[i] * 255) < 2.5),
-    "Incorrect HSL " + pixel,
+    corrected.every((n, i) => Math.abs(n - expected[i] * 255) < 2.5),
+    "Incorrect HSL " + corrected,
+  );
+  assert.ok(
+    pixel.every((n, i) => Math.abs(n - corrected[i]) <= 2),
+    "Excessive encoding shift " + pixel,
   );
 }
 console.log("PASS decoded red, orange and yellow patches");
-assert.ok(ref.equals(actual), "decoded output must equal every graded pixel");
+const mse = actual.reduce((sum, n, i) => sum + (n - ref[i]) ** 2, 0) / actual.length;
+const psnr = 10 * Math.log10(255 ** 2 / mse);
+assert.ok(psnr >= 33, "Graded RGB PSNR " + psnr);
+console.log("PASS decoded RGB against graded reference", psnr.toFixed(2), "dB");
 assert.ok(
   !ref.equals(rgb("/original.mp4", "/raw.rgb")),
   "video must actually be corrected",
@@ -139,5 +172,5 @@ const timing = (name) =>
     .map((x) => x.replace(/, [0-9a-f]{32}$/, ""));
 assert.deepEqual(timing("/out.txt"), timing("/original.txt"));
 console.log(
-  "PASS all 45 frames lossless, frame timings and AAC stream retained",
+  "PASS all 45 frames, original timings and exact AAC stream retained",
 );
