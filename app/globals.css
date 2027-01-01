@@ -951,13 +951,31 @@ main:has(dialog[open]) .tile {
 .tileTools {
   top: 0;
   justify-content: flex-end;
-  padding: 5px 11px;
+  padding: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.tileTools button {
+  pointer-events: var(--tools-hit, none);
+  width: 30px;
+  height: 30px;
+  color: white;
+}
+.tileTools svg,
+.detail .renameDetail svg,
+.detail .row button[aria-pressed] svg,
+.detail .deleteFailure svg {
+  width: 18px;
+  height: 18px;
+}
+.tileTools svg {
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #0009);
 }
 .tileQuick {
   bottom: var(--caption-height);
   padding: 5px 11px;
 }
-.tileTools button,
 .tileQuick button {
   pointer-events: var(--tools-hit, none);
   padding-inline: 1px;
@@ -973,8 +991,10 @@ main:has(dialog[open]) .tile {
 .tileQuick .tileStop {
   margin-left: auto;
 }
-.tileTools .pinned {
-  color: #ffdc94;
+.tileTools button[aria-pressed="true"] svg,
+.detail .row button[aria-pressed="true"] svg {
+  color: #ffcb52;
+  fill: currentColor;
 }
 .tileTools button:hover:not(:disabled),
 .tileQuick button:hover:not(:disabled) {
@@ -1010,12 +1030,10 @@ main:has(dialog[open]) .tile {
   bottom: 7px;
 }
 @container tile (max-width:178px) {
-  .tileTools,
   .tileQuick {
     gap: 0 7px;
     padding-inline: 6px;
   }
-  .tileTools button,
   .tileQuick button {
     font-size: var(--meta-size);
     min-height: 25px;
@@ -1026,21 +1044,11 @@ main:has(dialog[open]) .tile {
   }
 }
 @container tile (max-width:152px) {
-  .tileTools,
   .tileQuick {
     padding-inline: 5px;
   }
-  .tileTools button,
   .tileQuick button {
     padding-inline: 0;
-  }
-  .tileTools:has(.pinned) {
-    column-gap: 5px;
-  }
-}
-@container tile (max-width:138px) {
-  .tileTools:has(.pinned) button {
-    font-size: 0.75rem;
   }
 }
 
@@ -2301,8 +2309,6 @@ form p,
   }
 }
 .detail .dialogHead button.renameDetail {
-  width: auto;
-  font-size: var(--small-size);
   color: var(--accent);
 }
 .detail .dialogHead button.renameDetail:hover {

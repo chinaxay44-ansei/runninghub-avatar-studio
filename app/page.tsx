@@ -34,6 +34,8 @@ import {
   CircleAlert,
   CircleStop,
   ExternalLink,
+  Pencil,
+  Trash2,
   Pin,
   Maximize2,
 } from "lucide-react";
@@ -871,7 +873,7 @@ function Tile({
       </button>
       <div className="tileTools">
         <button type="button" aria-label={"重命名 " + a.title} onClick={rename}>
-          重命名
+          <Pencil aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -879,16 +881,15 @@ function Tile({
           aria-label={"删除 " + a.title}
           onClick={remove}
         >
-          删除
+          <Trash2 aria-hidden="true" />
         </button>
         <button
           type="button"
-          className={pinned ? "pinned" : ""}
           aria-label={pinTitle + " " + a.title}
           aria-pressed={pinned}
           onClick={pin}
         >
-          {pinTitle}
+          <Pin aria-hidden="true" />
         </button>
       </div>
       {(canEdit(a) || (j && video && canCancel(j))) && (
@@ -1965,7 +1966,7 @@ export default function Studio() {
             })
           }
         >
-          重命名
+          <Pencil aria-hidden="true" />
         </button>
       )}
       <button aria-label="关闭" onClick={() => dialog.current?.close()}>
@@ -2790,10 +2791,11 @@ export default function Studio() {
                 )}
                 <button
                   type="button"
+                  aria-label={pinned.has(asset.id) ? "取消置顶" : "置顶"}
                   aria-pressed={pinned.has(asset.id)}
                   onClick={() => pinItem(asset.id)}
                 >
-                  {pinned.has(asset.id) ? "取消置顶" : "置顶"}
+                  <Pin aria-hidden="true" />
                 </button>
                 {!!current?.mine && (
                   <button onClick={() => open("move", undefined, asset)}>
@@ -2803,11 +2805,12 @@ export default function Studio() {
                 <button
                   type="button"
                   className="deleteFailure"
+                  aria-label="删除"
                   onClick={() =>
                     open("deleteAsset", undefined, { ...asset, job: current })
                   }
                 >
-                  删除
+                  <Trash2 aria-hidden="true" />
                 </button>
                 {generatedVideo && !unavailable ? (
                   <button
