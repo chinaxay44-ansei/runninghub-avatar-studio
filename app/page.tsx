@@ -51,6 +51,8 @@ import {
   type DemoLayout,
 } from "./board";
 import { useTempo } from "./use-tempo";
+import { GradedVideo } from "./graded-video";
+import { useVideoExport } from "./use-video-export";
 import { FileRename } from "./file-rename";
 import { useStudioSurface } from "./glass";
 import {
@@ -808,6 +810,7 @@ function Tile({
             ) : (
               <VideoCover
                 src={a.src}
+                generated={!!j && j.model !== "upload"}
                 playing={hover.playing === a.id}
                 stop={hover.stop}
                 poster={
@@ -1002,6 +1005,7 @@ export default function Studio() {
     audioInput = useRef<HTMLInputElement>(null),
     epoch = useRef(0);
   const tempo = useTempo(audio, speedUpAudio);
+  const videoExport = useVideoExport(name);
   useEffect(() => setFileIssue(undefined), [img, audio, name]);
   const general = workflow === "general";
   const senseNova = workflow === "sensenova";
@@ -1933,6 +1937,9 @@ export default function Studio() {
   const unavailable =
     current && asset?.kind === "video" && current.status !== "SUCCESS";
   const preview = mode === "asset" && asset;
+  const generatedVideo =
+    current && current.model !== "upload" && asset?.kind === "video";
+  const Player = generatedVideo ? GradedVideo : PreviewVideo;
   const visual = preview && asset.kind !== "audio" && !unavailable;
   const mediaRatio =
     mediaInfo?.width && mediaInfo?.height
@@ -2559,6 +2566,7 @@ export default function Studio() {
           </div>
         </div>
       </section>
+      {!preview && videoExport.progress}
       <dialog
         ref={dialog}
         aria-labelledby="dialog-title"
@@ -2632,13 +2640,17 @@ export default function Studio() {
                 {asset.photo !== undefined ? (
                   <Presenter n={asset.photo} />
                 ) : asset.kind === "video" ? (
-                  <PreviewVideo
+                  <Player
                     key={asset.src}
                     src={asset.src}
                     title={asset.title}
                     onSize={setMediaInfo}
                     onFailure={() =>
-                      warn("视频暂时无法预览，请尝试下载后播放。")
+                      warn(
+                        generatedVideo
+                          ? "可尝试下载调色后的视频播放。"
+                          : "视频暂时无法预览，请尝试下载后播放。",
+                      )
                     }
                   />
                 ) : (
@@ -2753,6 +2765,7 @@ export default function Studio() {
                   </p>
                 )}
               </div>
+              {videoExport.progress}
               <div className="row">
                 {canEdit(asset) && (
                   <button
@@ -2796,14 +2809,26 @@ export default function Studio() {
                 >
                   删除
                 </button>
-                {current && !unavailable && (
-                  <a
-                    download
+                {generatedVideo && !unavailable ? (
+                  <button
+                    type="button"
                     className="detailDownload"
-                    href={asset.src.replace("&preview=1", "")}
+                    disabled={videoExport.busy}
+                    onClick={() => videoExport.save(asset.src, current.title)}
                   >
-                    下载
-                  </a>
+                    无损下载
+                  </button>
+                ) : (
+                  current &&
+                  !unavailable && (
+                    <a
+                      download
+                      className="detailDownload"
+                      href={asset.src.replace("&preview=1", "")}
+                    >
+                      下载
+                    </a>
+                  )
                 )}
               </div>
             </div>

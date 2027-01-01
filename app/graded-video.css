@@ -1,0 +1,155 @@
+.big > .gradedPlayer:not(:fullscreen) {
+  width: min(100%, calc(100cqh * var(--ratio)));
+  height: min(100%, calc(100cqw / var(--ratio)));
+}
+.gradedPlayer {
+  position: relative;
+  background: #050505;
+  cursor: auto;
+  overflow: hidden;
+  isolation: isolate;
+}
+.gradedPlayer:fullscreen {
+  width: 100%;
+  height: 100%;
+  background: black;
+}
+.viewer[open]:has(.gradedPlayer.expanded) {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.viewer:has(.gradedPlayer.expanded) .big,
+.big > .gradedPlayer.expanded:not(:fullscreen) {
+  width: 100%;
+  height: 100%;
+}
+.viewer:has(.gradedPlayer.expanded) .detail {
+  display: none;
+}
+.gradedSurface,
+.gradedSurface canvas,
+.gradedToggle {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gradedToggle {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.gradedToggle > span:last-child:not(.gradedSurface) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: #1414188c;
+  border-radius: 50%;
+  backdrop-filter: blur(12px);
+}
+.gradedControls {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  color: #fff;
+  padding: 4px 6px 2px;
+  font-size: var(--meta-size);
+  font-variant-numeric: tabular-nums;
+  background: #121216ae;
+  backdrop-filter: blur(15px);
+  border-radius: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.gradedControls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.gradedControls svg {
+  width: 18px;
+  height: 18px;
+}
+.gradedControls button:hover {
+  color: var(--iris);
+}
+.gradedControls span {
+  margin-right: auto;
+}
+.gradedControls input[type="range"] {
+  flex: 1 0 100%;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  height: 14px;
+  cursor: pointer;
+}
+.gradedPlayer:hover .gradedControls,
+.gradedPlayer:focus-within .gradedControls,
+.gradedControls.shown {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .gradedControls {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.gradeProgress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 16px;
+  padding: 10px 12px;
+  background: #1b191ff5;
+  border-radius: 12px;
+  font-size: var(--small-size);
+  color: var(--secondary);
+}
+main > .gradeProgress {
+  position: fixed;
+  z-index: 12;
+  bottom: 16px;
+  right: 8px;
+  width: min(340px, calc(100vw - 48px));
+  box-shadow:
+    0 5px 20px #0007,
+    inset 0 0 0 1px #ffffff12;
+}
+.gradeProgress > div {
+  min-width: 0;
+  flex: 1;
+}
+.gradeProgress span {
+  display: block;
+  color: var(--dim);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gradeProgress button {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.gradeProgress [role="alert"] {
+  color: var(--blush);
+}

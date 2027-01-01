@@ -1,5 +1,6 @@
 import "./globals.css";
 import "./glass.css";
+import "./graded-video.css";
 export const metadata = {
   title: "数字人口播工作台",
   description: "上传口播图和音频，制作数字人口播视频。",

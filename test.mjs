@@ -533,6 +533,15 @@ const view = () =>
     ),
   );
 assert.equal(await (await view()).text(), "video");
+for (const suffix of ["", "&preview=1"]) {
+  const direct = await GET(
+    new Request("https://example.com/api/download?id=" + body.id + suffix, {
+      headers: { cookie: a, "sec-fetch-mode": "navigate" },
+    }),
+  );
+  assert.equal(direct.status, 403);
+  assert.match(await direct.text(), /调色/);
+}
 assert.equal(complete.title, fileStamp(complete.created));
 assert.equal(
   (await view()).headers.get("content-disposition"),

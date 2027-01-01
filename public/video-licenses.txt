@@ -1,0 +1,10 @@
+Local video export uses the unmodified @ffmpeg/core 0.12.10 (single threaded),
+copyright Jerome Wu and ffmpeg.wasm contributors, GPL-2.0-or-later.
+Package and binary: https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10
+Corresponding sources, build files and library revisions (including FFmpeg and x264):
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/main/build
+https://ffmpeg.org/
+https://www.videolan.org/developers/x264.html
+License text: https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+These components are provided without warranty.

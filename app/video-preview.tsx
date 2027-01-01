@@ -1,4 +1,5 @@
 "use client";
+import { GradedVideo } from "./graded-video";
 import {
   useCallback,
   useEffect,
@@ -196,6 +197,7 @@ export function PreviewVideo({
 
 export function VideoCover({
   src,
+  generated,
   poster,
   playing,
   stop,
@@ -203,6 +205,7 @@ export function VideoCover({
 }: {
   src: string;
   poster?: string;
+  generated: boolean;
   playing: boolean;
   stop: () => void;
   savePoster?: (file: File) => void;
@@ -217,7 +220,7 @@ export function VideoCover({
   }, [captured]);
   useEffect(() => {
     const video = ref.current;
-    if (!video || !playing) return;
+    if (!video || !playing || generated) return;
     let disposed = false;
     video.muted = true;
     video.src = src;
@@ -228,14 +231,23 @@ export function VideoCover({
       disposed = true;
       release(video);
     };
-  }, [playing, src, stop]);
+  }, [playing, src, stop, generated]);
   return (
     <>
       {cover && (
         <MediaImage lazy alt="" src={cover} onMissing={() => fail(cover)} />
       )}
       {playing && !cover && <MediaSkeleton />}
-      {playing && (
+      {playing && generated && (
+        <GradedVideo
+          key={src}
+          src={src}
+          hover
+          onFailure={stop}
+          onEnded={stop}
+        />
+      )}
+      {playing && !generated && (
         <video
           ref={ref}
           muted

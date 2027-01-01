@@ -41,6 +41,20 @@ export async function GET(r: Request) {
             ? "video/" + id
             : null;
   if (!key) return new Response("文件不可用", { status: 404 });
+  // Browsers load generated frames into the grading pipeline via media
+  // requests and fetch. Old links must not open an ungraded player.
+  if (
+    kind === "video" &&
+    row.model !== "upload" &&
+    r.headers.get("sec-fetch-mode") === "navigate"
+  )
+    return new Response("请在工作台预览或无损下载调色后的视频", {
+      status: 403,
+      headers: {
+        "cache-control": "private, no-store",
+        "content-type": "text/plain; charset=utf-8",
+      },
+    });
   if (
     (kind === "video" || kind === "poster" ? row.checked : row.created) +
       week <=

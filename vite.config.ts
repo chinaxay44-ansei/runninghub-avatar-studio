@@ -1,5 +1,6 @@
 import vinext from "vinext";
 import { defineConfig } from "vite";
+import { videoCore } from "./scripts/vite/video-core";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { configureToolEnvironment } from "./scripts/tool-environment.mjs";
@@ -54,6 +55,7 @@ export default defineConfig(async ({ command }) => {
     },
     plugins: [
       vinext(),
+      videoCore(),
       sites({ mockAuth: !managedLinux }),
       connectorPreview(),
       cloudflare({
