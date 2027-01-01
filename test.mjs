@@ -359,7 +359,7 @@ assert.equal(
 );
 assert.equal(sequence(moveTile(["c", "a", "d", "b"], ["c"], "c", "d")), "adcb");
 console.log("PASS drag order, pin, unpin and placement of new items");
-const call = (op, data = {}, cookie = "", status = 200) =>
+const rawCall = (op, data = {}, cookie = "") =>
   POST(
     new Request("https://example.com/api/studio?op=" + op, {
       method: "POST",
@@ -374,11 +374,78 @@ const call = (op, data = {}, cookie = "", status = 200) =>
       },
       body: typeof data === "string" ? data : JSON.stringify(data),
     }),
-  ).then(async (r) => {
+  );
+const call = (op, data = {}, cookie = "", status = 200) =>
+  rawCall(op, data, cookie).then(async (r) => {
     const result = await r.json();
     assert.equal(r.status, status, JSON.stringify(result));
     return { ...result, cookie: r.headers.get("set-cookie")?.split(";")[0] };
   });
+// Move the server clock without waiting or disturbing the other task fixtures.
+{
+  const realNow = Date.now,
+    staff = env.STAFF_NAMES;
+  const start = realNow(),
+    day = 86400000;
+  let now = start;
+  Date.now = () => now;
+  sqlite.exec("SAVEPOINT check_session_lifetime");
+  try {
+    const login = await rawCall("login", { name: "测试甲" });
+    const header = login.headers.get("set-cookie");
+    assert.match(header, /Max-Age=2592000(?:;|$)/);
+    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"])
+      assert.ok(header.split("; ").includes(flag));
+    const cookie = header.split(";")[0];
+    const id = cookie.split("=")[1];
+    const expiry = () =>
+      sqlite.prepare("SELECT expires FROM sessions WHERE id=?").get(id)
+        ?.expires;
+    assert.equal(expiry(), start + 30 * day);
+
+    // Existing 12-hour sessions are upgraded during their next valid visit.
+    sqlite
+      .prepare("UPDATE sessions SET expires=? WHERE id=?")
+      .run(start + day / 2, id);
+    now = start + day / 4;
+    const resumed = await rawCall("session", {}, cookie);
+    assert.equal((await resumed.json()).name, "测试甲");
+    assert.equal(resumed.headers.get("set-cookie"), header);
+    assert.equal(expiry(), now + 30 * day);
+    now += 29 * day;
+    assert.equal((await call("session", {}, cookie)).cookie, cookie);
+    const deadline = now + 30 * day;
+    assert.equal(expiry(), deadline);
+
+    now += 2 * day;
+    assert.equal((await call("list", {}, cookie)).cookie, undefined);
+    assert.equal(expiry(), deadline);
+    env.STAFF_NAMES = "测试乙";
+    assert.equal((await call("session", {}, cookie)).name, "");
+    await call("list", {}, cookie, 401);
+    assert.equal(expiry(), deadline);
+    env.STAFF_NAMES = staff;
+    now = deadline;
+    const expired = await call("session", {}, cookie);
+    assert.equal(expired.name, "");
+    assert.equal(expired.cookie, undefined);
+    await call("list", {}, cookie, 401);
+    const fresh = (await call("login", { name: "测试甲" })).cookie;
+    const logout = await rawCall("logout", {}, fresh);
+    assert.match(logout.headers.get("set-cookie"), /Max-Age=0(?:;|$)/);
+    assert.equal((await call("session", {}, fresh)).name, "");
+    await call("list", {}, fresh, 401);
+  } finally {
+    Date.now = realNow;
+    env.STAFF_NAMES = staff;
+    sqlite.exec(
+      "ROLLBACK TO check_session_lifetime; RELEASE check_session_lifetime",
+    );
+  }
+}
+console.log(
+  "PASS 30-day sliding sessions, legacy upgrade, idle polls, expiry, staff checks and logout",
+);
 await call("list", {}, "", 401);
 await call("login", { name: "未授权" }, "", 403);
 const a = (await call("login", { name: "测试甲" })).cookie,

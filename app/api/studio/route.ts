@@ -47,6 +47,7 @@ import {
 } from "../../settings";
 export const dynamic = "force-dynamic";
 const day = 86400000;
+const sessionLifetime = 30 * day;
 // The client can select a workflow, never an arbitrary app or node.
 const apps: Record<Workflow, { id: string; image: string; audio: string }> = {
   general: { id: "2138295760256065537", image: "36", audio: "34" },
@@ -179,7 +180,7 @@ async function route(r: Request) {
     "rh_session=" +
     id +
     "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
-    (id ? 43200 : 0) +
+    (id ? sessionLifetime / 1000 : 0) +
     (url.protocol === "https:" ? "; Secure" : "");
   if (
     op !== "callback" &&
@@ -219,7 +220,12 @@ async function route(r: Request) {
       sql("DELETE FROM attempts WHERE expires<?", now),
       sql("DELETE FROM media WHERE expires<?", now),
       sql("DELETE FROM sessions WHERE expires<? OR id=?", now, sid),
-      sql("INSERT INTO sessions VALUES (?,?,?)", token, name, now + day / 2),
+      sql(
+        "INSERT INTO sessions VALUES (?,?,?)",
+        token,
+        name,
+        now + sessionLifetime,
+      ),
     ]);
     return reply({ name }, 200, cookie(token));
   }
@@ -392,7 +398,20 @@ async function route(r: Request) {
     if (op === "session") return reply({ name: "" });
     throw new Problem("请先输入姓名登录", 401);
   }
-  if (op === "session") return reply({ name: owner });
+  if (op === "session") {
+    // Refresh the same allowlisted session, including older 12-hour logins.
+    // A simultaneous logout must not allow this request to recreate the row.
+    const renewed = await sql(
+      "UPDATE sessions SET expires=MAX(expires,?) WHERE id=? AND name=? AND expires>? RETURNING name",
+      now + sessionLifetime,
+      sid,
+      owner,
+      now,
+    ).first<string>("name");
+    return renewed
+      ? reply({ name: renewed }, 200, cookie(sid))
+      : reply({ name: "" });
+  }
 
   if (op === "cancel") {
     const id = str((await json(512)).id);

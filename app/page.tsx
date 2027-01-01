@@ -1167,6 +1167,35 @@ export default function Studio() {
       });
     return () => window.removeEventListener("expired", expired);
   }, []);
+  useEffect(() => {
+    if (!name) return;
+    // Long-lived tabs renew on use, never from the background task poll.
+    const hour = 60 * 60 * 1000;
+    let nextCheck = Date.now() + hour;
+    let disposed = false;
+    function resume() {
+      if (document.hidden || Date.now() < nextCheck) return;
+      nextCheck = Date.now() + hour;
+      void api("session")
+        .then((session) => {
+          if (!disposed && member.current === name && session.name !== name)
+            window.dispatchEvent(new Event("expired"));
+        })
+        .catch(() => {
+          // A temporary network error is not a sign-out.
+          nextCheck = Date.now() + 60000;
+        });
+    }
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pointerdown", resume);
+    window.addEventListener("keydown", resume);
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pointerdown", resume);
+      window.removeEventListener("keydown", resume);
+    };
+  }, [name]);
   const refresh = useCallback(async () => {
     if (!name) return;
     const v = ++epoch.current,
@@ -2783,7 +2812,12 @@ export default function Studio() {
           <>
             {dialogHead}
             <form onSubmit={handle}>
-              {mode === "login" && <p>请输入公司名单中的中文姓名</p>}
+              {mode === "login" && (
+                <p>
+                  此浏览器会保持登录，连续 30
+                  天未使用需重新登录。共用电脑用完请退出。
+                </p>
+              )}
               {mode === "logout" && (
                 <p>确定退出「{name}」的工作空间？未提交的素材将被清空。</p>
               )}
@@ -2857,7 +2891,11 @@ export default function Studio() {
                 <input
                   ref={text}
                   required
-                  placeholder={mode === "login" ? "请输入姓名" : "文件夹名称"}
+                  placeholder={
+                    mode === "login"
+                      ? "请输入公司名单中的中文姓名"
+                      : "文件夹名称"
+                  }
                   maxLength={40}
                   value={entry}
                   onChange={(e) => {
